@@ -1,11 +1,11 @@
 {
   "collection": "ms_coolrun_c3194c8f",
   "failed_files": [],
-  "indexed_chunks": 1,
+  "indexed_chunks": 2,
   "indexed_files": 10,
-  "last_completed_at": "2026-11-24T03:19:25.178802Z",
-  "last_started_at": "2026-11-24T03:19:23.879546Z",
-  "last_success_at": "2026-11-24T03:19:25.178802Z",
+  "last_completed_at": "2026-11-24T09:17:17.576321Z",
+  "last_started_at": "2026-11-24T09:17:16.170296Z",
+  "last_success_at": "2026-11-24T09:17:17.576321Z",
   "milvus_uri": "~/.memsearch/milvus.db",
   "operation": "index",
   "paths": [
@@ -14,5 +14,5 @@
   "schema_version": 1,
   "status": "ok",
   "total_files": 10,
-  "updated_at": "2026-11-24T03:19:25.178802Z"
+  "updated_at": "2026-11-24T09:17:17.576321Z"
 }
