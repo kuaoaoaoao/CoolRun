@@ -5,6 +5,8 @@ import UserNotifications
 // MARK: - 设置窗口
 
 struct SettingsView: View {
+    static let contentSize = CGSize(width: 660, height: 500)
+
     @Environment(\.openURL) var openURL
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -23,144 +25,147 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             settingsSidebar
 
-            Divider()
+            Rectangle()
+                .fill(AppTheme.stroke(colorScheme))
+                .frame(width: 1)
 
-            VStack(spacing: 0) {
-                contentHeader
+            GeometryReader { pane in
+                VStack(spacing: 0) {
+                    contentHeader
 
-                Divider()
+                    Divider()
 
-                ScrollView {
-                    VStack(spacing: 14) {
-                        switch selectedCategory {
-                        case .general:
-                            generalContent
-                        case .monitors:
-                            monitorsContent
-                        case .reminders:
-                            remindersContent
-                        case .menubar:
-                            menubarContent
-                        case .english:
-                            englishContent
-                        case .ai:
-                            aiContent
-                        case .plugins:
-                            pluginsContent
-                        case .data:
-                            dataContent
-                        case .about:
-                            aboutContent
-                        }
+                    ScrollView(.vertical) {
+                        categoryContent
+                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .frame(width: pane.size.width, alignment: .topLeading)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(20)
+                    .id(selectedCategory)
                 }
+                .clipped()
             }
+            .onAppear { trackCategory() }
+            .onChange(of: selectedCategory) { _, _ in trackCategory() }
         }
-        .frame(width: 720, height: 560)
-        .background {
-            ZStack {
-                Color(nsColor: .windowBackgroundColor)
-                AppTheme.canvas(colorScheme)
-            }
+        .frame(width: Self.contentSize.width, height: Self.contentSize.height)
+        .background(AppTheme.canvas(colorScheme))
+    }
+
+    @ViewBuilder private var categoryContent: some View {
+        switch selectedCategory {
+        case .general: generalContent
+        case .monitors: monitorsContent
+        case .reminders: remindersContent
+        case .menubar: menubarContent
+        case .english: englishContent
+        case .ai: aiContent
+        case .plugins: pluginsContent
+        case .data: dataContent
+        case .about: aboutContent
         }
+    }
+
+    private func trackCategory() {
+        Analytics.capture(.settingsCategoryOpened, properties: ["tab": selectedCategory.rawValue])
     }
 
     // MARK: - Sidebar
 
-    var settingsSidebar: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 11) {
+    private var settingsSidebar: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 9) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: 40, height: 40)
-                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+                    .frame(width: 30, height: 30)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("CoolRun")
-                        .font(.headline)
-                    Text("v\(AppVersion.current.displayText)")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(.tertiary)
-                }
+                Text("CoolRun")
+                    .font(.system(size: 15, weight: .semibold))
             }
+            .padding(.horizontal, 5)
 
-            VStack(spacing: 4) {
-                ForEach(SettingsCategory.allCases) { category in
-                    Button {
-                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) {
-                            selectedCategory = category
-                        }
-                    } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: category.icon)
-                                .font(.system(size: 13, weight: .semibold))
-                                .frame(width: 20)
-
-                            Text(category.displayName(lang: settings.language))
-                                .font(.subheadline.weight(selectedCategory == category ? .semibold : .regular))
-
-                            Spacer()
-                        }
-                        .foregroundStyle(
-                            selectedCategory == category
-                                ? AppTheme.accent
-                                : AppTheme.textSecondary(colorScheme)
-                        )
-                        .padding(.horizontal, 10)
-                        .frame(height: 34)
-                        .background {
-                            if selectedCategory == category {
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.20 : 0.12))
-                            }
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(category.displayName(lang: settings.language))
-                    .accessibilityAddTraits(selectedCategory == category ? .isSelected : [])
-                }
+            ScrollView(.vertical) {
+                sidebarGroups
             }
-
-            Spacer()
-
-            Text(LocalizedString.l(
-                settings.language,
-                en: "Menu bar toolkit",
-                zh: "菜单栏效率工具箱",
-                ja: "メニューバーツールキット",
-                ko: "메뉴 막대 도구 모음"
-            ))
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
         }
-        .padding(14)
-        .frame(width: 184)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 14)
+        .frame(width: 158)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
         .background(AppTheme.chromeSurface(colorScheme))
     }
 
-    var contentHeader: some View {
-        HStack(spacing: 12) {
-            Image(systemName: selectedCategory.icon)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(AppTheme.accent)
-                .frame(width: 34, height: 34)
-                .background(AppTheme.accent.opacity(colorScheme == .dark ? 0.19 : 0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(selectedCategory.displayName(lang: settings.language))
-                    .font(.title3.weight(.semibold))
-                Text(selectedCategory.subtitle(lang: settings.language))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
+    private var sidebarGroups: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sidebarGroup(
+                LocalizedString.l(settings.language, en: "App", zh: "应用", ja: "アプリ", ko: "앱"),
+                categories: [.general, .menubar, .reminders]
+            )
+            sidebarGroup(
+                LocalizedString.l(settings.language, en: "Features", zh: "功能", ja: "機能", ko: "기능"),
+                categories: [.monitors, .english, .ai, .plugins]
+            )
+            sidebarGroup(
+                LocalizedString.l(settings.language, en: "Manage", zh: "管理", ja: "管理", ko: "관리"),
+                categories: [.data, .about]
+            )
         }
-        .padding(.horizontal, 20)
-        .frame(height: 68)
+    }
+
+    private func sidebarGroup(_ title: String, categories: [SettingsCategory]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .padding(.horizontal, 9)
+                .accessibilityAddTraits(.isHeader)
+
+            ForEach(categories) { category in
+                let isSelected = selectedCategory == category
+                Button {
+                    selectedCategory = category
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: category.icon)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
+                            .frame(width: 19)
+                        Text(category.displayName(lang: settings.language))
+                            .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 5)
+                    .frame(minHeight: 29)
+                    .background(isSelected ? AppTheme.selectionSurface(colorScheme) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(PressableButtonStyle(scale: 1, reduceMotion: reduceMotion))
+                .accessibilityLabel(category.displayName(lang: settings.language))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+
+    private var contentHeader: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(selectedCategory.displayName(lang: settings.language))
+                .font(.system(size: 20, weight: .semibold))
+                .tracking(-0.5)
+                .accessibilityAddTraits(.isHeader)
+
+            Text(selectedCategory.subtitle(lang: settings.language))
+                .font(.system(size: 13))
+                .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 11)
+        .background(AppTheme.chromeSurface(colorScheme))
     }
 }

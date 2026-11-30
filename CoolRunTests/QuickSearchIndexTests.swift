@@ -31,6 +31,14 @@ final class QuickSearchIndexTests: XCTestCase {
         XCTAssertEqual(QuickSearchIndex.rank(items, query: "", limit: 3).count, 3)
     }
 
+    func testCategoryScopeFiltersBeforeApplyingResultLimit() {
+        let items = [item("module", "Monitor"), item("note", "Monitor", category: .note)]
+
+        XCTAssertEqual(QuickSearchIndex.rank(items, query: "", category: .note, limit: 1).map(\.id), ["note"])
+        XCTAssertEqual(QuickSearchIndex.rank(items, query: "Monitor", category: .note, limit: 1).map(\.id), ["note"])
+        XCTAssertTrue(QuickSearchIndex.rank(items, query: "Clipboard", category: .note).isEmpty)
+    }
+
     func testExactTitleBeatsPrefixAndContains() {
         let items = [
             item("contains", "今日金价如何"),

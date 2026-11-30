@@ -2,321 +2,390 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CoolRun.Modules.Clipboard;
+using CoolRun.Modules.Gold;
+using CoolRun.Modules.Monitor;
+using CoolRun.Modules.Notes;
+using CoolRun.Modules.Today;
 using CoolRun.Services;
 
 namespace CoolRun;
 
+/// <summary>
+/// 面板外壳：左侧模块导航 + 右侧内容区，对应 macOS 版 ContentView 的 rail 结构。
+///
+/// 刷新节奏集中在这里，而不是散在各个页面里——页面自己不知道窗口是不是收起来了，
+/// 统一由外壳判断「当前可见的模块是哪个」再决定要不要采样，切走就停，省电也省接口调用。
+/// </summary>
 public partial class MainWindow : Window
 {
-    private static readonly IBrush RisingBrush = new SolidColorBrush(Color.FromRgb(0xF0, 0x52, 0x4F));
-    private static readonly IBrush FallingBrush = new SolidColorBrush(Color.FromRgb(0x34, 0xC7, 0x7B));
-    private static readonly IBrush NeutralBrush = new SolidColorBrush(Color.FromRgb(0x8B, 0x90, 0xA0));
-    private static readonly IBrush ValueBrush = new SolidColorBrush(Color.FromRgb(0xE8, 0xEA, 0xF0));
+    /// <summary>模块在导航栏上的呈现方式。</summary>
+    private sealed record ModuleInfo(ModuleKind Kind, string Glyph, string Title, Func<Control> Factory);
 
-    private readonly DispatcherTimer _systemTimer;
-    private readonly DispatcherTimer _goldTimer;
-    private string _currentRange = "today";
-    private bool _goldLoadedOnce;
+    private static readonly ModuleInfo[] Modules =
+    [
+        new(ModuleKind.Today, "☀", "今天", () => new TodayPage()),
+        new(ModuleKind.Monitor, "▤", "系统监控", () => new MonitorPage()),
+        new(ModuleKind.Gold, "◈", "金价分析", () => new GoldPage()),
+        new(ModuleKind.Notes, "✎", "备忘录", () => new NotesPage()),
+        new(ModuleKind.Clipboard, "⧉", "剪贴板", () => new ClipboardPage()),
+    ];
+
+    private readonly Dictionary<ModuleKind, Control> _pages = new();
+    private readonly Dictionary<ModuleKind, Button> _railButtons = new();
+
+    private DispatcherTimer? _monitorTimer;
+    private DispatcherTimer? _goldTimer;
+    private DispatcherTimer? _clipboardTimer;
+    private bool _clipboardBusy;
+    private ModuleKind _current = ModuleKind.Today;
 
     public MainWindow()
     {
         InitializeComponent();
 
-        // 系统监控每 3 秒采样，与 macOS 版一致
-        _systemTimer = new DispatcherTimer(TimeSpan.FromSeconds(3), DispatcherPriority.Normal,
-            (_, _) => RefreshSystem());
-        // 金价每 60 秒刷新
-        _goldTimer = new DispatcherTimer(TimeSpan.FromSeconds(60), DispatcherPriority.Normal,
-            (_, _) => _ = RefreshGoldAsync());
+        BuildRail();
+        ShowModule(ModuleKind.Today);
+        StartClipboardWatcher();
 
-        Opened += (_, _) =>
+        Opened += (_, _) => OnPanelOpened();
+        Deactivated += (_, _) =>
         {
-            RefreshSystem();
-            _systemTimer.Start();
-        };
-        // 失焦自动隐藏（托盘面板行为）
-        Deactivated += (_, _) => Hide();
-    }
-
-    // MARK: Tab 切换
-
-    private void OnSystemTabClicked(object? sender, RoutedEventArgs e) => SwitchTab(system: true);
-
-    private void OnGoldTabClicked(object? sender, RoutedEventArgs e) => SwitchTab(system: false);
-
-    private void SwitchTab(bool system)
-    {
-        SystemPage.IsVisible = system;
-        GoldPage.IsVisible = !system;
-        SystemTabButton.Classes.Set("active", system);
-        GoldTabButton.Classes.Set("active", !system);
-
-        if (!system)
-        {
-            _goldTimer.Start();
-            if (!_goldLoadedOnce)
+            if (AppSettings.Shared.HideOnBlur)
             {
-                _goldLoadedOnce = true;
-                _ = RefreshGoldAsync();
+                Hide();
+                PauseTimers();
             }
-        }
-        else
+        };
+
+        // 点窗口的关闭按钮等于收起面板，不是退出程序（退出走托盘菜单）。
+        Closing += (_, e) =>
         {
-            _goldTimer.Stop();
-        }
+            e.Cancel = true;
+            Hide();
+            PauseTimers();
+        };
     }
 
-    // MARK: 系统监控
+    /// <summary>当前显示的模块，供 App 判断是否需要切换默认页。</summary>
+    public ModuleKind CurrentModule => _current;
 
-    private void RefreshSystem()
+    // MARK: - 导航栏
+
+    private void BuildRail()
     {
-        if (!SystemPage.IsVisible || !IsVisible)
+        RailStack.Children.Clear();
+        _railButtons.Clear();
+
+        var visible = AppSettings.Shared.VisibleModules;
+
+        foreach (var module in Modules)
         {
-            return;
-        }
-
-        var snapshot = SystemSampler.Shared.Sample();
-
-        if (snapshot.CpuUsage is { } cpu)
-        {
-            CpuUsageText.Text = $"{cpu * 100:F0}%";
-            CpuBar.Value = cpu;
-        }
-        else
-        {
-            CpuUsageText.Text = "--%";
-            CpuBar.Value = 0;
-        }
-        CpuDetailText.Text = $"{snapshot.CoreCount} 核心";
-
-        if (snapshot is { MemoryUsed: { } used, MemoryTotal: { } total } && total > 0)
-        {
-            var ratio = (double)used / total;
-            MemUsageText.Text = $"{ratio * 100:F0}%";
-            MemBar.Value = ratio;
-            MemDetailText.Text = $"{FormatBytes(used)} / {FormatBytes(total)}";
-        }
-        else
-        {
-            MemUsageText.Text = "--%";
-            MemBar.Value = 0;
-            MemDetailText.Text = "仅 Windows 支持";
-        }
-
-        if (snapshot.StorageTotal > 0)
-        {
-            var ratio = (double)snapshot.StorageUsed / snapshot.StorageTotal;
-            DiskUsageText.Text = $"{ratio * 100:F0}%";
-            DiskBar.Value = ratio;
-            DiskDetailText.Text = $"{FormatBytes(snapshot.StorageUsed)} / {FormatBytes(snapshot.StorageTotal)}";
-        }
-
-        NetSpeedText.Text = $"↓ {FormatBytes(snapshot.DownloadSpeed)}/s  ↑ {FormatBytes(snapshot.UploadSpeed)}/s";
-        UptimeText.Text = FormatUptime(snapshot.Uptime);
-    }
-
-    // MARK: 金价分析
-
-    private async Task RefreshGoldAsync()
-    {
-        if (!GoldPage.IsVisible)
-        {
-            return;
-        }
-
-        await Task.WhenAll(
-            RefreshQuoteAsync(),
-            RefreshChartAsync(_currentRange),
-            RefreshTechnicalAsync(),
-            RefreshMultiSourceAsync());
-    }
-
-    private async Task RefreshQuoteAsync()
-    {
-        try
-        {
-            var quote = await GoldService.Shared.FetchQuoteAsync();
-            GoldPriceText.Text = $"¥{quote.CnyPerGram:F2}";
-            GoldUpdatedText.Text =
-                $"更新于 {quote.UpdatedAt.ToLocalTime():HH:mm:ss}{(quote.IsMarketClosed ? " · 休市" : "")}";
-
-            if (quote is { ChangeAmount: { } amount, ChangeRatePercent: { } rate })
+            if (!visible.Contains(module.Kind))
             {
-                GoldChangeText.Text = $"{amount:+0.00;-0.00} ({rate:+0.00;-0.00}%)";
-                GoldChangeText.Foreground = amount >= 0 ? RisingBrush : FallingBrush;
+                continue;
+            }
+
+            var glyph = new TextBlock
+            {
+                Text = module.Glyph,
+                Classes = { "glyph" },
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+
+            var button = new Button
+            {
+                Classes = { "rail" },
+                Content = glyph,
+                Tag = module.Kind,
+            };
+            ToolTip.SetTip(button, module.Title);
+            button.Click += OnRailClicked;
+
+            _railButtons[module.Kind] = button;
+            RailStack.Children.Add(button);
+        }
+    }
+
+    private void OnRailClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: ModuleKind kind })
+        {
+            ShowModule(kind);
+        }
+    }
+
+    // MARK: - 模块切换
+
+    private void ShowModule(ModuleKind kind)
+    {
+        _current = kind;
+
+        if (!_pages.TryGetValue(kind, out var page))
+        {
+            var info = Array.Find(Modules, module => module.Kind == kind);
+            if (info is null)
+            {
+                return;
+            }
+
+            page = info.Factory();
+            if (page is TodayPage today)
+            {
+                today.NavigateRequested += ShowModule;
+            }
+
+            _pages[kind] = page;
+        }
+
+        ContentHost.Content = page;
+
+        foreach (var (moduleKind, button) in _railButtons)
+        {
+            button.Classes.Set("active", moduleKind == kind);
+        }
+
+        // 切到哪个模块就只让哪个模块的定时器跑
+        UpdateTimers();
+        _ = RefreshCurrentModuleAsync();
+    }
+
+    /// <summary>让外部（比如「今天」模块的跳转）也能切页。</summary>
+    public void NavigateTo(ModuleKind kind) => ShowModule(kind);
+
+    // MARK: - 刷新
+
+    private void OnPanelOpened()
+    {
+        // 设置里可能改过模块可见性，每次打开都重建导航栏。
+        BuildRail();
+
+        var visible = AppSettings.Shared.VisibleModules;
+        if (!visible.Contains(_current) && visible.Count > 0)
+        {
+            ShowModule(visible[0]);
+            return;
+        }
+
+        UpdateTimers();
+        _ = RefreshCurrentModuleAsync();
+    }
+
+    private void UpdateTimers()
+    {
+        var visible = IsVisible;
+
+        // 系统监控
+        if (visible && _current == ModuleKind.Monitor)
+        {
+            if (_monitorTimer is null)
+            {
+                _monitorTimer = new DispatcherTimer(
+                    TimeSpan.FromSeconds(AppSettings.Shared.MonitorRefreshSeconds),
+                    DispatcherPriority.Background,
+                    (_, _) => RefreshMonitor());
             }
             else
             {
-                GoldChangeText.Text = "--";
-                GoldChangeText.Foreground = NeutralBrush;
+                _monitorTimer.Interval = TimeSpan.FromSeconds(AppSettings.Shared.MonitorRefreshSeconds);
             }
-            FooterStatus.Text = $"数据源: {quote.Source} · {DateTime.Now:HH:mm:ss}";
-        }
-        catch (Exception error)
-        {
-            FooterStatus.Text = $"金价加载失败: {error.Message}";
-        }
-    }
 
-    private async Task RefreshChartAsync(string range)
-    {
-        try
-        {
-            var points = range == "today"
-                ? await GoldService.Shared.FetchTodayPricesAsync()
-                : await GoldService.Shared.FetchHistoryPricesAsync(range);
-
-            Chart.Points = points;
-            var format = range == "today" ? "HH:mm" : "MM-dd";
-            ChartStartText.Text = points[0].Timestamp.ToLocalTime().ToString(format);
-            ChartEndText.Text = points[^1].Timestamp.ToLocalTime().ToString(format);
-        }
-        catch (Exception error)
-        {
-            FooterStatus.Text = $"走势加载失败: {error.Message}";
-        }
-    }
-
-    private async Task RefreshTechnicalAsync()
-    {
-        try
-        {
-            var history = await GoldService.Shared.FetchHistoryPricesAsync("q");
-            var quote = await GoldService.Shared.FetchQuoteAsync();
-            var prices = history.Select(p => p.Price).ToList();
-            var snapshot = TechnicalIndicators.BuildSnapshot(prices, quote.CnyPerGram);
-
-            IndicatorGrid.Children.Clear();
-            AddIndicator("MA5", Format2(snapshot.Sma5));
-            AddIndicator("MA20", Format2(snapshot.Sma20));
-            AddIndicator("RSI(14)", Format2(snapshot.Rsi14));
-            AddIndicator("MACD", Format2(snapshot.MacdHistogram, "F3"));
-            AddIndicator("布林上轨", Format2(snapshot.BollingerUpper));
-            AddIndicator("布林下轨", Format2(snapshot.BollingerLower));
-            AddIndicator("支撑位", Format2(snapshot.SupportLevel));
-            AddIndicator("压力位", Format2(snapshot.ResistanceLevel));
-
-            TechHintText.Text = BuildHint(snapshot);
-        }
-        catch
-        {
-            TechHintText.Text = "技术指标加载失败";
-        }
-    }
-
-    private async Task RefreshMultiSourceAsync()
-    {
-        try
-        {
-            var prices = await GoldService.Shared.FetchMultiSourcePricesAsync();
-            MultiSourceList.Children.Clear();
-            foreach (var item in prices)
+            if (!_monitorTimer.IsEnabled)
             {
-                var row = new DockPanel { Margin = new Avalonia.Thickness(0, 3) };
-                var name = new TextBlock
-                {
-                    Text = item.Name,
-                    Foreground = NeutralBrush,
-                    FontSize = 12,
-                };
-                var value = new TextBlock
-                {
-                    Text = item.ChangeRatePercent is { } rate
-                        ? $"¥{item.Price:F2}  {rate:+0.00;-0.00}%"
-                        : $"¥{item.Price:F2}",
-                    Foreground = item.ChangeRatePercent switch
-                    {
-                        > 0 => RisingBrush,
-                        < 0 => FallingBrush,
-                        _ => ValueBrush,
-                    },
-                    FontSize = 12,
-                    FontWeight = FontWeight.SemiBold,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                };
-                row.Children.Add(name);
-                row.Children.Add(value);
-                MultiSourceList.Children.Add(row);
+                _monitorTimer.Start();
             }
         }
-        catch
+        else
         {
-            // 多源接口失败不影响主功能
+            _monitorTimer?.Stop();
+        }
+
+        // 金价
+        if (visible && _current == ModuleKind.Gold)
+        {
+            if (_goldTimer is null)
+            {
+                _goldTimer = new DispatcherTimer(
+                    TimeSpan.FromSeconds(AppSettings.Shared.GoldRefreshSeconds),
+                    DispatcherPriority.Background,
+                    (_, _) => _ = RefreshGoldAsync());
+            }
+            else
+            {
+                _goldTimer.Interval = TimeSpan.FromSeconds(AppSettings.Shared.GoldRefreshSeconds);
+            }
+
+            if (!_goldTimer.IsEnabled)
+            {
+                _goldTimer.Start();
+            }
+        }
+        else
+        {
+            _goldTimer?.Stop();
         }
     }
 
-    private void OnRangeClicked(object? sender, RoutedEventArgs e)
+    private async Task RefreshCurrentModuleAsync()
     {
-        if (sender is not Button button || button.Tag is not string range)
+        switch (_current)
+        {
+            case ModuleKind.Monitor:
+                RefreshMonitor();
+                break;
+
+            case ModuleKind.Gold:
+                await RefreshGoldAsync();
+                break;
+
+            case ModuleKind.Today:
+                if (_pages.TryGetValue(ModuleKind.Today, out var todayPage) && todayPage is TodayPage today)
+                {
+                    today.RefreshLocal();
+                    await today.RefreshGoldAsync();
+                }
+                break;
+
+            case ModuleKind.Notes:
+                if (_pages.TryGetValue(ModuleKind.Notes, out var notesPage) && notesPage is NotesPage notes)
+                {
+                    notes.Reload();
+                }
+                break;
+
+            case ModuleKind.Clipboard:
+                if (_pages.TryGetValue(ModuleKind.Clipboard, out var clipboardPage) && clipboardPage is ClipboardPage clipboard)
+                {
+                    clipboard.Reload();
+                }
+                break;
+        }
+    }
+
+    private void RefreshMonitor()
+    {
+        if (!IsVisible || _current != ModuleKind.Monitor)
         {
             return;
         }
 
-        _currentRange = range;
-        foreach (var child in RangeSelector.Children.OfType<Button>())
+        if (_pages.TryGetValue(ModuleKind.Monitor, out var page) && page is MonitorPage monitor)
         {
-            child.Classes.Set("active", ReferenceEquals(child, button));
+            monitor.Refresh();
         }
-        _ = RefreshChartAsync(range);
     }
 
-    private void AddIndicator(string label, string value)
+    private async Task RefreshGoldAsync()
     {
-        var cell = new DockPanel { Margin = new Avalonia.Thickness(0, 3) };
-        cell.Children.Add(new TextBlock { Text = label, Foreground = NeutralBrush, FontSize = 12 });
-        cell.Children.Add(new TextBlock
+        if (!IsVisible || _current != ModuleKind.Gold)
         {
-            Text = value,
-            Foreground = ValueBrush,
-            FontSize = 12,
-            FontWeight = FontWeight.SemiBold,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Avalonia.Thickness(0, 0, 10, 0),
-        });
-        IndicatorGrid.Children.Add(cell);
-    }
-
-    private static string BuildHint(TechnicalSnapshot snapshot)
-    {
-        var hints = new List<string>();
-        if (snapshot.Rsi14 is { } rsi)
-        {
-            hints.Add(rsi >= 70 ? "RSI 超买区" : rsi <= 30 ? "RSI 超卖区" : "RSI 中性");
+            return;
         }
-        if (snapshot.MacdHistogram is { } histogram)
+
+        if (_pages.TryGetValue(ModuleKind.Gold, out var page) && page is GoldPage gold)
         {
-            hints.Add(histogram >= 0 ? "MACD 多头动能" : "MACD 空头动能");
+            await gold.RefreshAsync(force: true);
+            UpdateFooterGold(gold.LastQuote);
         }
-        return hints.Count > 0 ? string.Join(" · ", hints) : "数据不足";
     }
 
-    private static string Format2(double? value, string format = "F2")
+    /// <summary>托盘与底部状态栏共用的一条金价摘要。</summary>
+    public void UpdateFooterGold(GoldQuote? quote)
     {
-        return value?.ToString(format) ?? "--";
-    }
-
-    private static string FormatBytes(ulong bytes)
-    {
-        string[] units = ["B", "KB", "MB", "GB", "TB"];
-        double value = bytes;
-        var index = 0;
-        while (value >= 1024 && index < units.Length - 1)
+        if (quote is null)
         {
-            value /= 1024;
-            index++;
+            FooterGold.Text = string.Empty;
+            return;
         }
-        return $"{value:F1} {units[index]}";
+
+        var change = quote.ChangeRatePercent is { } rate ? $" {rate:+0.00;-0.00}%" : string.Empty;
+        FooterGold.Text = $"金 ¥{quote.CnyPerGram:F2}{change}";
+        FooterStatus.Text = $"更新 {DateTime.Now:HH:mm:ss}";
     }
 
-    private static string FormatUptime(TimeSpan uptime)
+    /// <summary>窗口收起时停掉所有定时器，避免后台空转。</summary>
+    public void PauseTimers()
     {
-        return uptime.Days > 0
-            ? $"{uptime.Days} 天 {uptime.Hours} 小时"
-            : $"{uptime.Hours} 小时 {uptime.Minutes} 分钟";
+        _monitorTimer?.Stop();
+        _goldTimer?.Stop();
+        // 剪贴板轮询不停：历史是常驻功能，窗口收起来也得继续记。
+    }
+
+    // MARK: - 剪贴板采集
+
+    /// <summary>
+    /// 轮询系统剪贴板。Avalonia 没有跨平台的「剪贴板变化」事件，
+    /// 走 Win32 WM_CLIPBOARDUPDATE 又要把窗口句柄和消息循环接进来看不见的地方；
+    /// 900ms 一次 GetTextAsync 的代价可以忽略，换来的是三端一致的行为。
+    /// </summary>
+    private void StartClipboardWatcher()
+    {
+        if (!AppSettings.Shared.ClipboardCaptureEnabled)
+        {
+            return;
+        }
+
+        _clipboardTimer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(900),
+            DispatcherPriority.Background,
+            (_, _) => _ = PollClipboardAsync());
+        _clipboardTimer.Start();
+    }
+
+    private async Task PollClipboardAsync()
+    {
+        if (_clipboardBusy)
+        {
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        _clipboardBusy = true;
+        try
+        {
+            var text = await clipboard.GetTextAsync();
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            if (!ClipboardStore.Shared.Capture(text))
+            {
+                return;
+            }
+
+            // 只有正在看这两个页时才刷新，省掉看不见的界面重建。
+            switch (_current)
+            {
+                case ModuleKind.Clipboard when
+                    _pages.TryGetValue(ModuleKind.Clipboard, out var page) && page is ClipboardPage clipboardPage:
+                    clipboardPage.Reload();
+                    break;
+
+                case ModuleKind.Today when
+                    _pages.TryGetValue(ModuleKind.Today, out var page) && page is TodayPage todayPage:
+                    todayPage.RefreshLocal();
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            // 剪贴板被别的进程独占时 GetTextAsync 会抛，下一轮再试就行。
+        }
+        finally
+        {
+            _clipboardBusy = false;
+        }
     }
 }

@@ -17,6 +17,12 @@ final class QuickSearchModel {
         didSet { recompute() }
     }
 
+    var category: QuickSearchCategory? {
+        didSet {
+            if oldValue != category { recompute() }
+        }
+    }
+
     private(set) var results: [QuickSearchItem] = []
     private(set) var selection = 0
 
@@ -24,14 +30,13 @@ final class QuickSearchModel {
 
     /// 面板打开时重建索引：数据变了（新笔记、新剪贴）下次打开就能搜到。
     func reload() {
-        let lang = AppSettings.shared.language
-        allItems = QuickSearchIndex.build(lang: lang)
+        allItems = QuickSearchIndex.build()
+        category = nil
         query = ""
-        recompute()
     }
 
     private func recompute() {
-        results = QuickSearchIndex.rank(allItems, query: query)
+        results = QuickSearchIndex.rank(allItems, query: query, category: category)
         selection = 0
     }
 
@@ -119,7 +124,7 @@ final class QuickSearchController {
         static let hotKey: UInt32 = 1
     }
 
-    private static let panelSize = NSSize(width: 480, height: 420)
+    static let panelSize = NSSize(width: 432, height: 380)
 
     private init() {}
 
@@ -276,6 +281,8 @@ final class QuickSearchController {
     /// 上下键选、回车执行、esc 关。文本框自己会用左右键，别抢。
     private func handle(_ event: NSEvent) -> Bool {
         guard let panel, panel.isKeyWindow else { return false }
+        // 输入法候选词也用方向键和回车，组合期间交给文本编辑器。
+        if let editor = panel.firstResponder as? NSTextView, editor.hasMarkedText() { return false }
         switch Int(event.keyCode) {
         case 53:  // esc
             hide()
@@ -305,6 +312,7 @@ struct QuickSearchView: View {
     let controller: QuickSearchController
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var fieldFocused: Bool
     @ObservedObject private var appSettings = AppSettings.shared
 
@@ -312,8 +320,15 @@ struct QuickSearchView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            searchRow
-            Divider().opacity(0.6)
+            VStack(spacing: 0) {
+                searchRow
+                categoryFilters
+            }
+            .background(AppTheme.chromeSurface(colorScheme))
+
+            Rectangle()
+                .fill(AppTheme.stroke(colorScheme))
+                .frame(height: 1)
 
             if model.results.isEmpty {
                 emptyState
@@ -322,21 +337,23 @@ struct QuickSearchView: View {
                     ScrollView(.vertical) {
                         LazyVStack(spacing: 1) {
                             ForEach(Array(model.results.enumerated()), id: \.element.id) { index, item in
-                                row(item, isSelected: index == model.selection)
-                                    .id(item.id)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        controller.hide()
-                                        model.perform(item)
-                                    }
+                                Button {
+                                    controller.hide()
+                                    model.perform(item)
+                                } label: {
+                                    row(item, isSelected: index == model.selection)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(index == model.selection ? .isSelected : [])
+                                .id(item.id)
                             }
                         }
-                        .padding(.vertical, 5)
+                        .padding(.vertical, 4)
                     }
-                    .onChange(of: model.selection) { _, _ in
-                        if let item = model.selectedItem {
-                            withAnimation(.easeOut(duration: 0.12)) {
-                                proxy.scrollTo(item.id, anchor: .center)
+                    .onChange(of: model.selectedItem?.id) { _, id in
+                        if let id {
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
+                                proxy.scrollTo(id)
                             }
                         }
                     }
@@ -345,23 +362,15 @@ struct QuickSearchView: View {
 
             footer
         }
-        .frame(width: 480, height: 420)
-        .background(background)
+        .frame(width: QuickSearchController.panelSize.width, height: QuickSearchController.panelSize.height)
+        .background(AppTheme.surface(colorScheme))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
+                .strokeBorder(AppTheme.stroke(colorScheme), lineWidth: 1)
+                .allowsHitTesting(false)
         )
         .onAppear { fieldFocused = true }
-    }
-
-    private var background: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.regularMaterial)
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color(nsColor: .windowBackgroundColor).opacity(colorScheme == .dark ? 0.35 : 0.55))
-        }
     }
 
     private var searchRow: some View {
@@ -373,10 +382,10 @@ struct QuickSearchView: View {
             TextField(
                 LocalizedString.l(
                     lang,
-                    en: "Search notes, clipboard, actions…",
-                    zh: "搜笔记、剪贴板、动作…",
-                    ja: "メモ・クリップボード・アクションを検索…",
-                    ko: "메모, 클립보드, 액션 검색…"
+                    en: "Search CoolRun",
+                    zh: "搜索 CoolRun",
+                    ja: "CoolRun を検索",
+                    ko: "CoolRun 검색"
                 ),
                 text: $model.query
             )
@@ -393,36 +402,73 @@ struct QuickSearchView: View {
             if !model.query.isEmpty {
                 Button {
                     model.query = ""
+                    fieldFocused = true
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
+                        .hitTarget(width: 24, height: 24)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(LocalizedString.l(lang, en: "Clear search", zh: "清除搜索", ja: "検索をクリア", ko: "검색 지우기"))
             }
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 13)
+        .frame(minHeight: 24)
+        .padding(.horizontal, 13)
+        .padding(.vertical, 7)
+    }
+
+    private var categoryFilters: some View {
+        HStack(spacing: 4) {
+            filterButton(nil, title: LocalizedString.l(lang, en: "All", zh: "全部", ja: "すべて", ko: "전체"))
+            ForEach(QuickSearchCategory.allCases, id: \.self) { category in
+                filterButton(category, title: category.title(lang))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
+    }
+
+    private func filterButton(_ category: QuickSearchCategory?, title: String) -> some View {
+        let isSelected = model.category == category
+        return Button {
+            model.category = category
+            fieldFocused = true
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                .padding(.horizontal, 8)
+                .frame(minHeight: 26)
+                .background(
+                    isSelected ? AppTheme.selectionSurface(colorScheme) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 6)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle(scale: 0.97, reduceMotion: reduceMotion))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func row(_ item: QuickSearchItem, isSelected: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: item.symbol)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(isSelected ? Color.white : Color.secondary)
-                .frame(width: 20, height: 20)
+                .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                .frame(width: 25, height: 25)
                 .background(
                     RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill(isSelected ? Color.accentColor : Color.primary.opacity(0.06))
+                        .fill(isSelected ? AppTheme.selectionSurface(colorScheme) : AppTheme.elevatedSurface(colorScheme))
                 )
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                 if !item.detail.isEmpty {
                     Text(item.detail)
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(isSelected ? Color.white.opacity(0.75) : Color.secondary)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
             }
@@ -431,22 +477,26 @@ struct QuickSearchView: View {
 
             if !item.hint.isEmpty {
                 Text(item.hint)
-                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.7) : Color.secondary.opacity(0.75))
+                    .font(.system(size: 10, design: .monospaced))
+                    .foregroundStyle(.secondary)
             }
 
-            Text(item.category.title(lang))
-                .font(.system(size: 9))
-                .foregroundStyle(isSelected ? Color.white.opacity(0.65) : Color.secondary.opacity(0.7))
-                .frame(width: 34, alignment: .trailing)
+            if model.category == nil {
+                Text(item.category.title(lang))
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
         }
-        .foregroundStyle(isSelected ? Color.white : Color.primary)
+        .foregroundStyle(.primary)
         .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .frame(minHeight: item.detail.isEmpty ? 30 : 39)
         .background(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(isSelected ? Color.accentColor : Color.clear)
+                .fill(isSelected ? AppTheme.selectionSurface(colorScheme) : Color.clear)
         )
+        .contentShape(Rectangle())
         .padding(.horizontal, 6)
     }
 
@@ -472,19 +522,31 @@ struct QuickSearchView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            keyHint("↑↓", LocalizedString.l(lang, en: "choose", zh: "选择", ja: "選択", ko: "선택"))
-            keyHint("⏎", LocalizedString.l(lang, en: "run", zh: "执行", ja: "実行", ko: "실행"))
+            if let item = model.selectedItem {
+                keyHint("↑↓", LocalizedString.l(lang, en: "Choose", zh: "选择", ja: "選択", ko: "선택"))
+                keyHint("⏎", actionTitle(for: item))
+            }
             keyHint("esc", LocalizedString.l(lang, en: "close", zh: "关闭", ja: "閉じる", ko: "닫기"))
             Spacer()
-            Text("\(model.results.count)")
-                .font(.system(size: 9.5).monospacedDigit())
-                .foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(Color.primary.opacity(0.03))
+        .padding(.vertical, 6)
+        .background(AppTheme.chromeSurface(colorScheme))
         .overlay(alignment: .top) {
-            Rectangle().fill(Color.primary.opacity(0.06)).frame(height: 0.5)
+            Rectangle().fill(AppTheme.stroke(colorScheme)).frame(height: 1)
+        }
+    }
+
+    private func actionTitle(for item: QuickSearchItem) -> String {
+        switch item.action {
+        case .openModule, .openNote:
+            LocalizedString.l(lang, en: "Open", zh: "打开", ja: "開く", ko: "열기")
+        case .copyText:
+            LocalizedString.l(lang, en: "Copy", zh: "复制", ja: "コピー", ko: "복사")
+        case .runRecipe:
+            LocalizedString.l(lang, en: "Use action", zh: "使用动作", ja: "アクションを使う", ko: "액션 사용")
+        case .runTool:
+            LocalizedString.l(lang, en: "Run", zh: "执行", ja: "実行", ko: "실행")
         }
     }
 

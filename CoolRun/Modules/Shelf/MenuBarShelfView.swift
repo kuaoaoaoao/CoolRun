@@ -56,17 +56,7 @@ struct MenuBarShelfView: View {
         }
         .padding(layout == .compact ? 14 : 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background {
-            if layout == .compact {
-                ZStack {
-                    VisualEffectBlur(
-                        material: colorScheme == .dark ? .hudWindow : .menu,
-                        blendingMode: .behindWindow
-                    )
-                    AppTheme.canvas(colorScheme)
-                }
-            }
-        }
+        .background(layout == .compact ? AppTheme.canvas(colorScheme) : .clear)
         .onAppear {
             store.start()
             if layout == .compact {

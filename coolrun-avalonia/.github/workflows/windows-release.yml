@@ -1,0 +1,74 @@
+name: Windows Release
+
+# 出安装包的正式通道。本机是 macOS 时 NSIS 装不上，
+# 这条流水线在 windows-latest 上跑，产出 Setup.exe 并挂到 Release。
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号（不带 v），例如 0.1.0"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: coolrun-avalonia
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ inputs.version }}"
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart("v")
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build installer
+        shell: pwsh
+        run: ./installer/build-windows.ps1 -Version ${{ steps.ver.outputs.version }}
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoolRun-Setup-${{ steps.ver.outputs.version }}
+          path: coolrun-avalonia/dist/CoolRun-Setup-*.exe
+          if-no-files-found: error
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoolRun-${{ steps.ver.outputs.version }}-win-x64
+          path: coolrun-avalonia/dist/win-x64/**
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            coolrun-avalonia/dist/CoolRun-Setup-*.exe
+          draft: true
+          generate_release_notes: true

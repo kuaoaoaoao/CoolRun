@@ -158,7 +158,7 @@ final class ClipboardQuickPasteController {
             logger.debug("hotkey slot \(slot, privacy: .public) ignored: no entry at index (history count \(store.entries.count, privacy: .public))")
             return
         }
-        store.copyToPasteboard(id: entry.id)
+        guard store.copyToPasteboard(id: entry.id) else { return }
         logger.debug("hotkey slot \(slot, privacy: .public) wrote entry, posting ⌘V")
         // Give the pasteboard write a moment to settle before synthesizing ⌘V.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -184,6 +184,7 @@ final class ClipboardQuickPasteController {
         keyUp.flags = .maskCommand
         keyDown.post(tap: .cgSessionEventTap)
         keyUp.post(tap: .cgSessionEventTap)
+        Analytics.capture(.clipboardQuickPasteDispatched)
         logger.debug("posted ⌘V key events")
     }
 }

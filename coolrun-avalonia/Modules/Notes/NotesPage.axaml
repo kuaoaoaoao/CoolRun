@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Notes.NotesPage">
+
+  <Grid>
+    <!-- ================= 列表视图 ================= -->
+    <Grid x:Name="ListRoot" RowDefinitions="Auto,Auto,*" Margin="12,0,12,10">
+
+      <DockPanel Grid.Row="0" Margin="0,0,0,8">
+        <Button x:Name="NewButton" DockPanel.Dock="Right" Content="＋ 新建"
+                Classes="segment" Padding="10,5"
+                Background="#334F8EF7" Foreground="{StaticResource AccentBrush}"
+                Click="OnNewClicked" />
+        <TextBox x:Name="SearchBox" Watermark="搜索标题或正文…"
+                 Margin="0,0,8,0" FontSize="12"
+                 TextChanged="OnSearchChanged" />
+      </DockPanel>
+
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+        <StackPanel x:Name="FilterStack" Orientation="Horizontal" Spacing="6" />
+      </ScrollViewer>
+
+      <ScrollViewer Grid.Row="2">
+        <StackPanel x:Name="NoteList" Spacing="6" />
+      </ScrollViewer>
+
+      <TextBlock x:Name="EmptyHint" Grid.Row="2" Classes="hint"
+                 Text="还没有笔记。点「新建」写第一条。"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="False" TextWrapping="Wrap" MaxWidth="260" TextAlignment="Center" />
+    </Grid>
+
+    <!-- ================= 编辑视图 ================= -->
+    <Grid x:Name="EditorRoot" RowDefinitions="Auto,*,Auto" Margin="12,0,12,10" IsVisible="False">
+
+      <DockPanel Grid.Row="0" Margin="0,0,0,8">
+        <Button DockPanel.Dock="Left" Content="‹ 返回" Classes="segment" Padding="8,4"
+                Click="OnBackClicked" />
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button x:Name="PinButton" Content="置顶" Classes="segment" Padding="8,4"
+                  Click="OnPinClicked" />
+          <Button x:Name="DeleteButton" Content="删除" Classes="segment" Padding="8,4"
+                  Foreground="{StaticResource CriticalBrush}" Click="OnDeleteClicked" />
+        </StackPanel>
+        <TextBlock x:Name="EditorMetaText" Classes="hint" HorizontalAlignment="Center"
+                   VerticalAlignment="Center" Text="" />
+      </DockPanel>
+
+      <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*">
+        <TextBox x:Name="TitleBox" Grid.Row="0" Watermark="标题" FontSize="15" FontWeight="SemiBold"
+                 Margin="0,0,0,6" Background="Transparent" BorderThickness="0,0,0,1"
+                 BorderBrush="{StaticResource SeparatorBrush}" />
+        <ComboBox x:Name="GroupCombo" Grid.Row="1" HorizontalAlignment="Left" MinWidth="120"
+                  FontSize="11.5" Margin="0,4,0,6" />
+        <TextBox x:Name="BodyBox" Grid.Row="2" AcceptsReturn="True" TextWrapping="Wrap"
+                 FontSize="12.5" Background="Transparent" BorderThickness="0"
+                 VerticalContentAlignment="Top" />
+      </Grid>
+
+      <Button Grid.Row="2" x:Name="SaveButton" Content="保存" Classes="segment" Height="32"
+              Background="#334F8EF7" Foreground="{StaticResource AccentBrush}"
+              Click="OnSaveClicked" />
+    </Grid>
+  </Grid>
+</UserControl>

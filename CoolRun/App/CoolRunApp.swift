@@ -53,13 +53,8 @@ struct CoolRunApp: App {
         MorningBriefStore.shared.scheduleDaily()
         DiagnosticsPatrol.shared.start()
         AgentCoordinator.shared.prewarm()
-        let projectToken = RuntimeConfiguration.postHogProjectToken
-        if projectToken.isEmpty {
-            // fork / 本地构建没有令牌时强制保持关闭，之后配置令牌也需要用户重新主动开启。
-            AppSettings.shared.analyticsEnabled = false
-        }
         Analytics.configure(
-            projectToken: projectToken,
+            projectToken: RuntimeConfiguration.postHogProjectToken,
             host: RuntimeConfiguration.postHogHost,
             enabled: AppSettings.shared.analyticsEnabled
         )

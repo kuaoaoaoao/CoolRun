@@ -13,6 +13,13 @@ enum AnalyticsEvent: String, CaseIterable {
     case menuBarDisplayModeChanged = "menu_bar_display_mode_changed"
     case holidayDataUpdated = "holiday_data_updated"
     case goldPositionAnalyzed = "gold_position_analyzed"
+    case usageAnalyticsEnabled = "usage_analytics_enabled"
+    case clipboardHistoryCopied = "clipboard_history_copied"
+    case clipboardQuickPasteDispatched = "clipboard_quick_paste_dispatched"
+    case noteCreated = "note_created"
+    case noteUpdated = "note_updated"
+    case monitorHistoryExpanded = "monitor_history_expanded"
+    case settingsCategoryOpened = "settings_category_opened"
 }
 
 enum Analytics {
@@ -33,9 +40,6 @@ enum Analytics {
         "source",
         "success",
         "error_type",
-        "profit_state",
-        "profit_percent_bucket",
-        "tone",
     ]
     private static let allowedSDKPropertyKeys: Set<String> = [
         "$app_name",
@@ -68,7 +72,7 @@ enum Analytics {
     ]
 
     static var isConfigured: Bool {
-        isEnvironmentEnabled && state.isConfigured
+        isEnvironmentEnabled && state.configuration != nil
     }
 
     static func configure(projectToken: String, host: String, enabled: Bool) {
@@ -96,28 +100,26 @@ enum Analytics {
             return
         }
 
-        let config = makePostHogConfiguration(
-            projectToken: trimmedProjectToken,
-            host: trimmedHost,
-            enabled: enabled
-        )
-        PostHogSDK.shared.setup(config)
-        state.markConfigured()
-
+        state.setConfiguration(projectToken: trimmedProjectToken, host: trimmedHost)
         if enabled {
-            PostHogSDK.shared.optIn()
-        } else {
-            PostHogSDK.shared.optOut()
+            startSDK(projectToken: trimmedProjectToken, host: trimmedHost)
         }
     }
 
     static func setEnabled(_ enabled: Bool) {
-        guard isConfigured else { return }
+        guard isEnvironmentEnabled, let configuration = state.configuration else { return }
         if enabled {
-            PostHogSDK.shared.optIn()
+            startSDK(projectToken: configuration.projectToken, host: configuration.host)
+            capture(.usageAnalyticsEnabled)
         } else {
             PostHogSDK.shared.optOut()
+            PostHogSDK.shared.close()
         }
+    }
+
+    private static func startSDK(projectToken: String, host: String) {
+        PostHogSDK.shared.setup(makePostHogConfiguration(projectToken: projectToken, host: host, enabled: true))
+        PostHogSDK.shared.optIn()
     }
 
     static func capture(
@@ -127,7 +129,7 @@ enum Analytics {
     ) {
         guard isEnvironmentEnabled,
               AppSettings.shared.analyticsEnabled,
-              state.isConfigured else { return }
+              state.configuration != nil else { return }
         guard state.shouldCapture(event, minimumInterval: minimumInterval) else { return }
 
         PostHogSDK.shared.capture(event.rawValue, properties: sanitized(properties))
@@ -213,18 +215,18 @@ enum Analytics {
 
 private final class AnalyticsState: @unchecked Sendable {
     private let lock = NSLock()
-    private var configured = false
+    private var storedConfiguration: (projectToken: String, host: String)?
     private var lastCapturedAt: [AnalyticsEvent: Date] = [:]
 
-    var isConfigured: Bool {
+    var configuration: (projectToken: String, host: String)? {
         lock.lock()
         defer { lock.unlock() }
-        return configured
+        return storedConfiguration
     }
 
-    func markConfigured() {
+    func setConfiguration(projectToken: String, host: String) {
         lock.lock()
-        configured = true
+        storedConfiguration = (projectToken, host)
         lock.unlock()
     }
 

@@ -16,7 +16,7 @@ struct AgentEngineSettingsSection: View {
                     Text(kind.displayName).tag(kind)
                 }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .labelsHidden()
 
             Text(engineSummary)

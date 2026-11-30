@@ -134,7 +134,7 @@ struct LLMProviderSettingsView: View {
     // MARK: - Base URL / Model
 
     private var advancedFields: some View {
-        HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             labeledField(
                 title: LocalizedString.l(language, en: "Base URL", zh: "接口地址", ja: "ベースURL", ko: "기본 URL"),
                 placeholder: selectedKind.defaultBaseURL,
@@ -157,6 +157,7 @@ struct LLMProviderSettingsView: View {
             TextField(placeholder, text: text)
                 .textFieldStyle(.plain)
                 .font(.system(size: 11))
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 6)
                 .background(AppTheme.progressBg(colorScheme), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
@@ -252,19 +253,14 @@ struct LLMProviderSettingsView: View {
     }
 
     private func testConnection() {
-        // 先按当前表单值写入，避免测试未保存的配置
-        guard service.configure(kind: selectedKind, apiKey: apiKey, baseURL: baseURL, model: model) else {
-            statusIsError = true
-            statusMessage = service.lastError
-            return
-        }
-
+        let draft = (kind: selectedKind, apiKey: apiKey, baseURL: baseURL, model: model)
         isTesting = true
         statusMessage = nil
 
         Task {
-            let result = await service.testConnection()
+            let result = await service.testConnection(kind: draft.kind, apiKey: draft.apiKey, baseURL: draft.baseURL, model: draft.model)
             isTesting = false
+            guard draft == (selectedKind, apiKey, baseURL, model) else { return }
             switch result {
             case .success:
                 statusIsError = false
@@ -277,7 +273,7 @@ struct LLMProviderSettingsView: View {
                 )
             case .failure(let error):
                 statusIsError = true
-                statusMessage = error.localizedDescription
+                statusMessage = (error as? AgentError)?.localizedMessage(language) ?? error.localizedDescription
             }
         }
     }
@@ -335,7 +331,7 @@ struct LLMConfigSheet: View {
                     .padding(16)
             }
         }
-        .frame(width: 420, height: 420)
+        .frame(width: 376, height: 396)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 }

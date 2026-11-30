@@ -128,40 +128,11 @@ struct NotesView: View {
     }
 
     private var searchField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(AppTheme.textSecondary(colorScheme))
-
-            AppKitTextField(
-                text: $query,
-                placeholder: LocalizedString.l(
-                    lang,
-                    en: "Search title or content",
-                    zh: "搜索标题或内容",
-                    ja: "タイトルや内容を検索",
-                    ko: "제목 또는 내용 검색"
-                ),
-                font: .systemFont(ofSize: 11)
-            )
-            .frame(height: 22)
-
-            if !query.isEmpty {
-                Button { query = "" } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 10))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(AppTheme.textSecondary(colorScheme))
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(AppTheme.elevatedSurface(colorScheme), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
-        }
+        PanelSearchField(
+            text: $query,
+            placeholder: LocalizedString.l(lang, en: "Search title or content", zh: "搜索标题或内容", ja: "タイトルや内容を検索", ko: "제목 또는 내용 검색"),
+            language: lang
+        )
     }
 
     private var groupStrip: some View {
@@ -447,7 +418,7 @@ private struct NoteEditorView: View {
             .controlSize(.small)
             .padding(14)
         }
-        .frame(width: 360, height: 430)
+        .frame(width: 340, height: 410)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
@@ -463,6 +434,7 @@ private struct NoteEditorView: View {
             body: bodyText,
             groupID: selectedGroupID
         ) != nil else { return }
+        Analytics.capture(note == nil ? .noteCreated : .noteUpdated)
         dismiss()
     }
 }

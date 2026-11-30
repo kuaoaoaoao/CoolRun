@@ -51,6 +51,47 @@ struct Separator: View {
     }
 }
 
+struct MonitorDetailTile: View {
+    let title: String
+    let icon: String
+    let value: String
+    let isExpanded: Bool
+    let action: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 4) {
+                    Label(title, systemImage: icon)
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                }
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(AppTheme.textSecondary(colorScheme))
+
+                Text(value)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 55, alignment: .leading)
+            .background(isExpanded ? AppTheme.selectionSurface(colorScheme) : .clear)
+            .appCardSurface(cornerRadius: 11, showsShadow: false)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle(scale: 0.97, reduceMotion: reduceMotion))
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+        .accessibilityHint(LocalizedString.monitor(isExpanded ? "collapse_hint" : "expand_hint"))
+    }
+}
+
 // MARK: - 趋势图表
 
 struct SparklineChart: View {
@@ -146,6 +187,25 @@ struct DualSparklineChart: View {
 
 // MARK: - 进度条组件
 
+struct MetricHistoryBars: View {
+    let values: [Double]
+    let tint: Color
+
+    var body: some View {
+        Canvas { context, size in
+            let capacity = 18
+            let samples = values.suffix(capacity)
+            let spacing = size.width / CGFloat(capacity)
+            for (index, value) in samples.enumerated() {
+                let height = max(1, size.height * min(max(value, 0), 1))
+                let x = CGFloat(capacity - samples.count + index) * spacing
+                let bar = CGRect(x: x, y: size.height - height, width: spacing * 0.62, height: height)
+                context.fill(Path(roundedRect: bar, cornerRadius: 0.7), with: .color(tint.opacity(0.66)))
+            }
+        }
+    }
+}
+
 struct MiniBar: View {
     let value: Double
     let tint: Color
@@ -187,43 +247,6 @@ struct ProgressPill: View {
     }
 }
 
-// MARK: - 监控卡片表面
-
-struct MonitorCardSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .appCardSurface(cornerRadius: 11)
-    }
-}
-
-extension View {
-    func monitorCardSurface() -> some View {
-        modifier(MonitorCardSurface())
-    }
-}
-
-// MARK: - 毛玻璃效果
-
-struct VisualEffectBlur: NSViewRepresentable {
-    let material: NSVisualEffectView.Material
-    let blendingMode: NSVisualEffectView.BlendingMode
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = material
-        view.blendingMode = blendingMode
-        view.state = .active
-        view.wantsLayer = true
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-        nsView.material = material
-        nsView.blendingMode = blendingMode
-    }
-}
-
-
 // MARK: - 格式化扩展
 
 extension Double {
@@ -238,6 +261,15 @@ extension UInt64 {
     }
     var storageText: String {
         ByteCountFormatter.storageFormatter.string(fromByteCount: Int64(self))
+    }
+    var networkSpeedText: String {
+        if self < 1024 {
+            return "\(self) B/s"
+        }
+        if self < 1024 * 1024 {
+            return String(format: "%.1f KB/s", Double(self) / 1024.0)
+        }
+        return String(format: "%.1f MB/s", Double(self) / (1024.0 * 1024.0))
     }
 }
 

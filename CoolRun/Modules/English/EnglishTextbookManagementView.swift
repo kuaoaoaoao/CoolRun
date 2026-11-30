@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct EnglishTextbookManagementView: View {
+    static let contentSize = CGSize(width: 620, height: 480)
+
     // 以独立窗口宿主方式打开时由外部传入关闭回调；sheet 场景下回退到 dismiss
     var onRequestClose: (() -> Void)? = nil
 
@@ -46,7 +48,7 @@ struct EnglishTextbookManagementView: View {
 
             HStack(spacing: 0) {
                 textbookList
-                    .frame(width: 220)
+                    .frame(width: 184)
 
                 Divider()
 
@@ -54,7 +56,7 @@ struct EnglishTextbookManagementView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(width: 660, height: 520)
+        .frame(width: Self.contentSize.width, height: Self.contentSize.height)
         .background(Color(nsColor: .windowBackgroundColor))
         .fileImporter(
             isPresented: $showingImporter,
@@ -108,7 +110,8 @@ struct EnglishTextbookManagementView: View {
                 Text(LocalizedString.english("textbook_source_hint"))
                     .font(.system(size: 11))
                     .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer()
@@ -119,7 +122,7 @@ struct EnglishTextbookManagementView: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 112)
+            .frame(width: 104)
             .help(LocalizedString.english("import_stage_help"))
 
             Button {

@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:CoolRun.Controls"
+             x:Class="CoolRun.Modules.Gold.GoldPage">
+
+  <ScrollViewer>
+    <StackPanel Margin="12,0,12,10" Spacing="8">
+
+      <!-- 现价 -->
+      <Border Classes="card">
+        <DockPanel>
+          <StackPanel>
+            <TextBlock x:Name="GoldPriceText" Text="--" FontSize="26" FontWeight="ExtraBold"
+                       Foreground="{StaticResource GoldBrush}" />
+            <TextBlock x:Name="GoldUpdatedText" Classes="sub" Text="--" />
+          </StackPanel>
+          <TextBlock x:Name="GoldChangeText" Text="--" FontSize="14" FontWeight="Bold"
+                     Foreground="{StaticResource MarketFlatBrush}"
+                     HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <!-- 走势 -->
+      <Border Classes="card">
+        <StackPanel>
+          <UniformGrid x:Name="RangeSelector" Columns="6" Margin="0,0,0,8">
+            <Button Classes="segment active" Content="1D" Tag="today" Click="OnRangeClicked" />
+            <Button Classes="segment" Content="1W" Tag="w" Click="OnRangeClicked" />
+            <Button Classes="segment" Content="1M" Tag="m" Click="OnRangeClicked" />
+            <Button Classes="segment" Content="3M" Tag="q" Click="OnRangeClicked" />
+            <Button Classes="segment" Content="6M" Tag="h" Click="OnRangeClicked" />
+            <Button Classes="segment" Content="1Y" Tag="y" Click="OnRangeClicked" />
+          </UniformGrid>
+          <controls:PriceChart x:Name="Chart" Height="160" />
+          <DockPanel Margin="0,4,0,0">
+            <TextBlock x:Name="ChartStartText" Classes="hint" Text="--" />
+            <TextBlock x:Name="ChartEndText" Classes="hint" Text="--" HorizontalAlignment="Right" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- 技术指标 -->
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="sectionTitle" Text="技术指标" />
+          <UniformGrid x:Name="IndicatorGrid" Columns="2" />
+          <TextBlock x:Name="TechHintText" Classes="hint" Text="--" Margin="0,8,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+
+      <!-- 多平台金价 -->
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="sectionTitle" Text="多平台金价" />
+          <StackPanel x:Name="MultiSourceList" Spacing="2" />
+        </StackPanel>
+      </Border>
+
+      <TextBlock x:Name="GoldErrorText" Classes="hint" Text="" TextWrapping="Wrap"
+                 Foreground="{StaticResource CriticalBrush}" IsVisible="False" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

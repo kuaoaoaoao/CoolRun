@@ -19,7 +19,7 @@ enum AgentEngineKind: String, CaseIterable, Identifiable, Sendable {
 // MARK: - 接入协议
 
 /// 模型接入的 wire 协议。决定 URL 路径与请求/响应形状，不决定业务逻辑。
-enum AgentWireProtocol: String, CaseIterable, Identifiable, Sendable {
+enum AgentWireProtocol: String, CaseIterable, Codable, Identifiable, Sendable {
     /// OpenAI / 兼容端点：POST /v1/chat/completions
     case openAIChat
     /// OpenAI Responses API：POST /v1/responses

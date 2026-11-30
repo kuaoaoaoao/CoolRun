@@ -7,54 +7,37 @@ import UserNotifications
 extension SettingsView {
     var generalContent: some View {
         VStack(spacing: 16) {
-            // 语言选择
             SettingsCard(
-                icon: "globe",
-                title: LocalizedString.settings("language"),
-                description: LocalizedString.settings("language_desc")
+                icon: "circle.lefthalf.filled",
+                title: LocalizedString.l(settings.language, en: "Appearance and language", zh: "外观与语言", ja: "外観と言語", ko: "모양 및 언어"),
+                description: ""
             ) {
                 VStack(spacing: 0) {
-                    ForEach(AppLanguage.allCases) { language in
-                        LanguageRow(
-                            language: language,
-                            isSelected: settings.language == language
-                        ) {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                settings.language = language
+                    let themeTitle = LocalizedString.l(settings.language, en: "Theme", zh: "主题", ja: "テーマ", ko: "테마")
+                    settingsPickerRow(icon: "circle.lefthalf.filled", title: themeTitle) {
+                        Picker(themeTitle, selection: $settings.appearance) {
+                            ForEach(AppAppearance.allCases) { appearance in
+                                Text(appearance.displayName(lang: settings.language)).tag(appearance)
                             }
-                            Analytics.capture(.languageChanged, properties: [
-                                "language": language.rawValue,
-                            ])
                         }
-
-                        if language != AppLanguage.allCases.last {
-                            Divider().padding(.horizontal, 14)
-                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
                     }
-                }
-            }
 
-            SettingsCard(
-                icon: "rectangle.split.3x1",
-                title: LocalizedString.settings("panel_tabs"),
-                description: LocalizedString.settings("panel_tabs_desc")
-            ) {
-                VStack(spacing: 0) {
-                    ForEach(Array(ViewMode.allCases.enumerated()), id: \.element) { index, mode in
-                        MonitorToggleRow(
-                            icon: mode.icon,
-                            title: mode.displayName,
-                            isOn: Binding(
-                                get: { settings.isTabVisible(mode) },
-                                set: { settings.setTabVisible(mode, $0) }
-                            )
-                        )
-                        // 保底至少保留一个模块可见，最后一个是唯一可见时禁止关闭
-                        .disabled(settings.isTabVisible(mode) && settings.visibleViewModes.count <= 1)
+                    Divider().padding(.horizontal, 14)
 
-                        if index != ViewMode.allCases.count - 1 {
-                            Divider().padding(.horizontal, 14)
+                    let languageTitle = LocalizedString.settings("language")
+                    settingsPickerRow(icon: "globe", title: languageTitle) {
+                        Picker(languageTitle, selection: $settings.language) {
+                            ForEach(AppLanguage.allCases) { language in
+                                Text(language.displayName).tag(language)
+                            }
                         }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                    }
+                    .onChange(of: settings.language) { _, language in
+                        Analytics.capture(.languageChanged, properties: ["language": language.rawValue])
                     }
                 }
             }
@@ -93,6 +76,55 @@ extension SettingsView {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
+                    }
+                }
+            }
+
+            SettingsCard(
+                icon: "hand.raised.fill",
+                title: LocalizedString.settings("privacy"),
+                description: LocalizedString.settings("privacy_desc")
+            ) {
+                VStack(spacing: 0) {
+                    MonitorToggleRow(
+                        icon: "chart.bar.xaxis",
+                        title: LocalizedString.settings("share_analytics"),
+                        isOn: $settings.analyticsEnabled
+                    )
+                    .disabled(!Analytics.isConfigured)
+                    Divider().padding(.horizontal, 14)
+                    Text(LocalizedString.settings(
+                        Analytics.isConfigured ? "privacy_note" : "analytics_unavailable"
+                    ))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Analytics.isConfigured ? Color.secondary : AppTheme.warning)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                }
+            }
+
+            SettingsCard(
+                icon: "rectangle.split.3x1",
+                title: LocalizedString.settings("panel_tabs"),
+                description: LocalizedString.settings("panel_tabs_desc")
+            ) {
+                VStack(spacing: 0) {
+                    ForEach(Array(ViewMode.allCases.enumerated()), id: \.element) { index, mode in
+                        MonitorToggleRow(
+                            icon: mode.icon,
+                            title: mode.displayName,
+                            isOn: Binding(
+                                get: { settings.isTabVisible(mode) },
+                                set: { settings.setTabVisible(mode, $0) }
+                            )
+                        )
+                        // 保底至少保留一个模块可见，最后一个是唯一可见时禁止关闭
+                        .disabled(settings.isTabVisible(mode) && settings.visibleViewModes.count <= 1)
+
+                        if index != ViewMode.allCases.count - 1 {
+                            Divider().padding(.horizontal, 14)
+                        }
                     }
                 }
             }
@@ -240,30 +272,6 @@ extension SettingsView {
                     } else {
                         PetController.shared.hide()
                     }
-                }
-            }
-
-            SettingsCard(
-                icon: "hand.raised.fill",
-                title: LocalizedString.settings("privacy"),
-                description: LocalizedString.settings("privacy_desc")
-            ) {
-                VStack(spacing: 0) {
-                    MonitorToggleRow(
-                        icon: "chart.bar.xaxis",
-                        title: LocalizedString.settings("share_analytics"),
-                        isOn: $settings.analyticsEnabled
-                    )
-                    .disabled(!Analytics.isConfigured)
-                    Divider().padding(.horizontal, 14)
-                    Text(LocalizedString.settings(
-                        Analytics.isConfigured ? "privacy_note" : "analytics_unavailable"
-                    ))
-                        .font(.system(size: 11))
-                        .foregroundStyle(Analytics.isConfigured ? Color.secondary : AppTheme.warning)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
                 }
             }
         }

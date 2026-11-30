@@ -83,6 +83,40 @@ final class PersonalToolsTests: XCTestCase {
         XCTAssertTrue(store.entries[0].isPinned)
     }
 
+    func testImportMergesNoteGroupsAndKeepsLocalEditsOnRepeatedImport() throws {
+        let source = NotesStore(fileURL: nil)
+        let importedGroup = try XCTUnwrap(source.addGroup(name: "Work"))
+        let imported = try XCTUnwrap(source.saveNote(title: "Imported", body: "Body", groupID: importedGroup.id))
+        source.togglePin(id: imported.id)
+        let backup = DataArchive(
+            version: 4,
+            exportedAt: Date(),
+            appVersion: "4.2.0",
+            birthdays: [],
+            countdownEvents: nil,
+            englishProgress: nil,
+            goldPriceRecords: [],
+            goldPredictionLearningRecords: [],
+            goldTrades: nil,
+            appSettings: nil,
+            goldWeeklyForecastRecords: nil,
+            notesArchive: source.backupArchive
+        )
+        let decoded = try JSONDecoder().decode(DataArchive.self, from: JSONEncoder().encode(backup))
+        let archive = try XCTUnwrap(decoded.notesArchive)
+
+        let target = NotesStore(fileURL: nil)
+        let localGroup = try XCTUnwrap(target.addGroup(name: "work"))
+        try target.mergeBackup(archive)
+        XCTAssertEqual(target.groups, [localGroup])
+        XCTAssertEqual(target.notes.first?.groupID, localGroup.id)
+        XCTAssertTrue(try XCTUnwrap(target.notes.first).isPinned)
+
+        _ = target.saveNote(id: imported.id, title: "Local edit", body: "Body", groupID: localGroup.id)
+        try target.mergeBackup(archive)
+        XCTAssertEqual(target.notes.map(\.title), ["Local edit"])
+    }
+
     func testClipboardRetentionPrefersPinnedEntries() {
         let oldestPinned = ClipboardHistoryEntry(
             id: UUID(),
@@ -122,6 +156,26 @@ final class PersonalToolsTests: XCTestCase {
         context.pasteboard.setString("copied after resume", forType: .string)
         store.capturePasteboardChangeIfNeeded()
         XCTAssertEqual(store.entries.map(\.text), ["copied after resume"])
+    }
+
+    func testClipboardSkipsConfidentialAndTransientText() {
+        let context = makeClipboardStore()
+        defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+
+        for type in ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType", "com.agilebits.onepassword"] {
+            let item = NSPasteboardItem()
+            item.setString("example text", forType: .string)
+            item.setData(Data(), forType: NSPasteboard.PasteboardType(type))
+            context.pasteboard.clearContents()
+            XCTAssertTrue(context.pasteboard.writeObjects([item]))
+            context.store.capturePasteboardChangeIfNeeded()
+            XCTAssertTrue(context.store.entries.isEmpty, type)
+        }
+
+        context.pasteboard.clearContents()
+        context.pasteboard.setString("ordinary copy", forType: .string)
+        context.store.capturePasteboardChangeIfNeeded()
+        XCTAssertEqual(context.store.entries.map(\.text), ["ordinary copy"])
     }
 
     func testClipboardPersistsHistoryPreferenceAndFullCopy() throws {

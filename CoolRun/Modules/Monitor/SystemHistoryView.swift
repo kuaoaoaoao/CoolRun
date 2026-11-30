@@ -1,93 +1,59 @@
 import SwiftUI
-import Combine
 
-struct SystemHistoryCard: View {
+struct SystemHistoryRow: View {
     @State private var store = SystemHistoryStore.shared
     @ObservedObject private var settings = AppSettings.shared
-    @ObservedObject private var router = AppNavigationRouter.shared
     @Environment(\.colorScheme) private var colorScheme
-    private let disclosure = MonitorSectionDisclosure.shared
-
-    private var isExpanded: Bool { disclosure.isExpanded(.history) }
 
     private var recent: [SystemHistorySample] { store.recentSamples(hours: 24) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Button {
-                disclosure.toggle(.history)
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(AppTheme.accent)
-                    Text(LocalizedString.l(settings.language, en: "Recent system history", zh: "最近系统记录", ja: "最近のシステム履歴", ko: "최근 시스템 기록"))
-                        .font(.system(size: 11, weight: .semibold))
-                    Spacer()
-                    if !store.anomalies.isEmpty {
-                        Text("\(store.anomalies.count)")
-                            .font(.caption2.bold().monospacedDigit())
-                            .foregroundStyle(AppTheme.warning)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(AppTheme.warning.opacity(0.12), in: Capsule())
-                    }
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                }
-                .frame(minHeight: 24)
-                .contentShape(Rectangle())
+        CollapsibleSection(
+            sectionKey: .history,
+            icon: "clock.arrow.circlepath",
+            title: LocalizedString.l(settings.language, en: "Recent system history", zh: "最近系统记录", ja: "最近のシステム履歴", ko: "최근 시스템 기록"),
+            value: anomalyCount
+        ) {
+            if !store.anomalies.isEmpty {
+                Text(anomalyCount)
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                    .lineLimit(1)
             }
-            .buttonStyle(.plain)
+        } content: {
+            VStack(alignment: .leading, spacing: 7) {
+                Text(LocalizedString.l(settings.language, en: "History is recorded while the panel is open.", zh: "历史记录在面板打开时采集。", ja: "履歴はパネルを開いている間に記録されます。", ko: "패널이 열려 있는 동안 기록을 수집합니다."))
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
 
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 7) {
-                    if recent.isEmpty {
-                        Text(LocalizedString.l(settings.language, en: "History appears after the first five-minute sample.", zh: "首次运行约 5 分钟后开始显示历史记录。", ja: "最初の5分サンプル後に表示されます。", ko: "첫 5분 샘플 후 기록이 표시됩니다."))
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    } else {
-                        historyTrends
-                    }
+                if !recent.isEmpty {
+                    historyTrends
+                }
 
-                    Divider()
+                Divider()
 
-                    if store.anomalies.isEmpty {
-                        Label(
-                            LocalizedString.l(settings.language, en: "No recent anomalies", zh: "最近没有记录到异常", ja: "最近の異常はありません", ko: "최근 이상 없음"),
-                            systemImage: "checkmark.circle.fill"
-                        )
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.healthy)
-                    } else {
-                        ForEach(store.anomalies.prefix(3)) { anomaly in
-                            anomalyRow(anomaly)
-                        }
+                if store.anomalies.isEmpty {
+                    Label(
+                        LocalizedString.l(settings.language, en: "No recent anomalies", zh: "最近没有记录到异常", ja: "最近の異常はありません", ko: "최근 이상 없음"),
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.healthy)
+                } else {
+                    ForEach(store.anomalies.prefix(3)) { anomaly in
+                        anomalyRow(anomaly)
                     }
                 }
-                .transition(.opacity)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .animation(.easeOut(duration: 0.22), value: isExpanded)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(AppTheme.elevatedSurface(colorScheme))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
-        }
-        .onReceive(router.$request.compactMap { $0 }) { request in
-            guard request.quickAction == .showSystemHistory else { return }
-            withAnimation(.easeInOut(duration: 0.18)) {
-                disclosure.setExpanded(true, for: .history)
-            }
-            router.consumeQuickAction(request.id)
-        }
+
+    }
+
+    private var anomalyCount: String {
+        guard !store.anomalies.isEmpty else { return "" }
+        let count = store.anomalies.count
+        return LocalizedString.l(settings.language, en: "Alerts: \(count)", zh: "\(count) 条异常", ja: "異常 \(count) 件", ko: "이상 \(count)건")
     }
 
     private var historyTrends: some View {

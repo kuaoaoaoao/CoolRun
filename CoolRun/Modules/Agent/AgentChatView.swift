@@ -76,7 +76,7 @@ struct AgentChatView: View {
     // MARK: - 顶部状态
 
     private var statusStrip: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Circle()
                 .fill(coordinator.isRunning ? AppTheme.warning : AppTheme.healthy)
                 .frame(width: 6, height: 6)
@@ -84,12 +84,16 @@ struct AgentChatView: View {
             Text(coordinator.engineName)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .lineLimit(1)
+                .help(coordinator.engineName)
 
             Text(settings.protocolKind.displayName)
                 .font(.system(size: 10))
                 .foregroundStyle(AppTheme.textSecondary(colorScheme).opacity(0.8))
+                .lineLimit(1)
+                .help(settings.protocolKind.displayName)
 
-            Spacer()
+            Spacer(minLength: 2)
 
             if !settings.isConfigured {
                 Button {
@@ -98,12 +102,15 @@ struct AgentChatView: View {
                     HStack(spacing: 3) {
                         Image(systemName: "exclamationmark.circle.fill")
                             .font(.system(size: 8))
-                        Text(LocalizedString.l(lang, en: "No model · Open settings", zh: "未配置模型 · 去设置", ja: "モデル未設定 · 設定へ", ko: "모델 미설정 · 설정으로"))
+                        Text(LocalizedString.l(lang, en: "No model", zh: "未配置模型", ja: "モデル未設定", ko: "모델 미설정"))
                             .font(.system(size: 10, weight: .medium))
+                            .lineLimit(1)
                     }
                     .foregroundStyle(AppTheme.warning)
+                    .fixedSize()
                 }
                 .buttonStyle(.plain)
+                .help(LocalizedString.l(lang, en: "Configure model", zh: "配置模型", ja: "モデルを設定", ko: "모델 설정"))
             }
 
             Button {
@@ -134,7 +141,7 @@ struct AgentChatView: View {
             .help(LocalizedString.l(lang, en: "Clear chat", zh: "清空对话", ja: "会話をクリア", ko: "대화 지우기"))
             .disabled(coordinator.isRunning || AgentHistoryStore.shared.isEmpty)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
         // 这个按钮删的是全部历史（磁盘上的也删），不是只清屏。以前一点就没，
         // 手滑点错就找不回来了 —— 所以先问一句。
@@ -619,6 +626,7 @@ struct ToolActivityCard: View {
 struct AgentSettingsPanel: View {
     let onClose: () -> Void
     @State private var settings = AgentSettings.shared
+    @State private var showsAdvanced = false
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var appSettings = AppSettings.shared
 
@@ -627,73 +635,87 @@ struct AgentSettingsPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Button {
-                    onClose()
-                } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .buttonStyle(.plain)
-                .help(LocalizedString.l(lang, en: "Back to chat", zh: "返回对话", ja: "会話に戻る", ko: "대화로 돌아가기"))
-
                 Text(LocalizedString.l(lang, en: "Agent settings", zh: "Agent 设置", ja: "Agent 設定", ko: "Agent 설정"))
                     .font(.system(size: 13, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 Button(LocalizedString.l(lang, en: "Done", zh: "完成", ja: "完了", ko: "완료")) { onClose() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11))
                     .foregroundStyle(AppTheme.accent)
+                    .fixedSize()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
 
             Divider().opacity(0.4)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+            GeometryReader { geometry in
+                ScrollView(.vertical) {
+                    form
+                        .padding(14)
+                        .frame(width: geometry.size.width, alignment: .leading)
+                }
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            field(title: LocalizedString.l(lang, en: "Protocol", zh: "接入协议", ja: "接続プロトコル", ko: "연결 프로토콜")) {
+                Picker("", selection: Binding(get: { settings.protocolKind }, set: { settings.selectProtocol($0) })) {
+                    ForEach(AgentWireProtocol.allCases) { kind in
+                        Text(kind.shortName).tag(kind)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                Text(settings.protocolKind.subtitle(lang))
+                    .font(.system(size: 10))
+                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+            }
+
+            field(title: LocalizedString.l(lang, en: "Endpoint", zh: "接口地址", ja: "エンドポイント", ko: "엔드포인트")) {
+                TextField("https://…", text: $settings.baseURL)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 11, design: .monospaced))
+            }
+
+            field(title: LocalizedString.l(lang, en: "Model", zh: "模型", ja: "モデル", ko: "모델")) {
+                TextField(LocalizedString.l(lang, en: "Model name", zh: "模型名称", ja: "モデル名", ko: "모델 이름"), text: $settings.model)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 11, design: .monospaced))
+            }
+
+            if settings.requiresAPIKey {
+                field(title: "API Key") {
+                    SecureField("sk-…", text: $settings.apiKey)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 11, design: .monospaced))
+                    Text(LocalizedString.l(lang, en: "Encrypted on this Mac and tied to the protocol and endpoint.", zh: "在本机加密保存，并与接入协议、接口地址绑定。", ja: "この Mac に暗号化して保存され、プロトコルとエンドポイントに紐づきます。", ko: "이 Mac에 암호화되어 저장되며 프로토콜과 엔드포인트에 연결됩니다."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                }
+            }
+
+            Button {
+                settings.adoptFromAssistant()
+            } label: {
+                Label(LocalizedString.l(lang, en: "Copy provider settings", zh: "复制服务商配置", ja: "プロバイダ設定をコピー", ko: "제공자 설정 복사"), systemImage: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 11))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(AppTheme.accent)
+
+            Divider()
+
+            DisclosureGroup(isExpanded: $showsAdvanced) {
+                VStack(alignment: .leading, spacing: 14) {
                     field(title: LocalizedString.l(lang, en: "Engine", zh: "引擎", ja: "エンジン", ko: "엔진")) {
                         AgentEngineSettingsSection()
-                    }
-
-                    field(title: LocalizedString.l(lang, en: "Protocol", zh: "接入协议", ja: "接続プロトコル", ko: "연결 프로토콜")) {
-                        Picker("", selection: $settings.protocolKind) {
-                            ForEach(AgentWireProtocol.allCases) { kind in
-                                Text(kind.shortName).tag(kind)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.segmented)
-                        .onChange(of: settings.protocolKind) { _, _ in
-                            settings.applyProtocolDefaults()
-                        }
-                        Text(settings.protocolKind.subtitle(lang))
-                            .font(.system(size: 10))
-                            .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    }
-
-                    field(title: LocalizedString.l(lang, en: "Endpoint", zh: "接口地址", ja: "エンドポイント", ko: "엔드포인트")) {
-                        TextField("https://…", text: $settings.baseURL)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11, design: .monospaced))
-                    }
-
-                    field(title: LocalizedString.l(lang, en: "Model", zh: "模型", ja: "モデル", ko: "모델")) {
-                        TextField(LocalizedString.l(lang, en: "Model name", zh: "模型名称", ja: "モデル名", ko: "모델 이름"), text: $settings.model)
-                            .textFieldStyle(.roundedBorder)
-                            .font(.system(size: 11, design: .monospaced))
-                    }
-
-                    if settings.requiresAPIKey {
-                        field(title: "API Key") {
-                            SecureField("sk-…", text: $settings.apiKey)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.system(size: 11, design: .monospaced))
-                            Text(LocalizedString.l(lang, en: "Stored in the system Keychain, never written to preferences.", zh: "保存在系统钥匙串，不会写入偏好文件。", ja: "システムキーチェーンに保存され、設定ファイルには書き込まれません。", ko: "시스템 키체인에 저장되며 환경설정 파일에는 기록되지 않습니다."))
-                                .font(.system(size: 10))
-                                .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                        }
                     }
 
                     field(title: LocalizedString.l(lang, en: "Tool call limit", zh: "工具调用上限", ja: "ツール呼び出し上限", ko: "도구 호출 한도")) {
@@ -704,17 +726,6 @@ struct AgentSettingsPanel: View {
                         )
                             .font(.system(size: 11))
                     }
-
-                    Divider().opacity(0.4)
-
-                    Button {
-                        settings.adoptFromAssistant()
-                    } label: {
-                        Label(LocalizedString.l(lang, en: "Sync from AI Assistant", zh: "从 AI 助手同步配置", ja: "AI アシスタントから同期", ko: "AI 어시스턴트에서 동기화"), systemImage: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 11))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(AppTheme.accent)
 
                     field(title: LocalizedString.l(lang, en: "Tool permissions", zh: "工具权限", ja: "ツール権限", ko: "도구 권한")) {
                         Picker("", selection: $settings.toolLevel) {
@@ -729,10 +740,12 @@ struct AgentSettingsPanel: View {
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
                     }
                 }
-                .padding(16)
+                .padding(.top, 10)
+            } label: {
+                Text(LocalizedString.l(lang, en: "Engine and tool permissions", zh: "引擎与工具权限", ja: "エンジンとツール権限", ko: "엔진 및 도구 권한"))
+                    .font(.system(size: 12, weight: .medium))
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -741,6 +754,7 @@ struct AgentSettingsPanel: View {
                 .font(.system(size: 11, weight: .medium))
             content()
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     }
 
     private func permissionLabel(_ permission: ToolPermission) -> String {

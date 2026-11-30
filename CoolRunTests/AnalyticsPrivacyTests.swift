@@ -32,6 +32,11 @@ final class AnalyticsPrivacyTests: XCTestCase {
             "error_message": "private details",
             "file_path": "/Users/person/private.txt",
             "unexpected": "value",
+            "profit_state": "gain",
+            "profit_percent_bucket": "5_10",
+            "tone": "positive",
+            "clipboard_text": "private text",
+            "search_query": "private query",
         ])
 
         XCTAssertEqual(properties["language"] as? String, "zh-Hans")
@@ -46,6 +51,11 @@ final class AnalyticsPrivacyTests: XCTestCase {
         XCTAssertNil(properties["error_message"])
         XCTAssertNil(properties["file_path"])
         XCTAssertNil(properties["unexpected"])
+        XCTAssertNil(properties["profit_state"])
+        XCTAssertNil(properties["profit_percent_bucket"])
+        XCTAssertNil(properties["tone"])
+        XCTAssertNil(properties["clipboard_text"])
+        XCTAssertNil(properties["search_query"])
     }
 
     func testDisabledConfigurationStartsOptedOut() {

@@ -6,12 +6,14 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
 using CoolRun.Services;
+using CoolRun.Settings;
 
 namespace CoolRun;
 
 public class App : Application
 {
     private MainWindow? _mainWindow;
+    private SettingsWindow? _settingsWindow;
     private TrayIcon? _trayIcon;
 
     public override void Initialize()
@@ -25,6 +27,35 @@ public class App : Application
         {
             // 托盘常驻：关闭最后一个窗口不退出
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            // 打包前自检：把所有页面构造一遍，任一处 XAML 有问题都会在这里暴露。
+            if (Core.SmokeRunner.IsRequested)
+            {
+                var failures = 0;
+                foreach (var (name, error) in Core.SmokeRunner.Run())
+                {
+                    if (error is null)
+                    {
+                        Console.WriteLine($"SMOKE ok   {name}");
+                    }
+                    else
+                    {
+                        failures++;
+                        Console.WriteLine($"SMOKE FAIL {name}: {error}");
+                    }
+                }
+
+                Console.WriteLine(failures == 0 ? "SMOKE RESULT: PASS" : $"SMOKE RESULT: {failures} FAILED");
+
+                // 不能在初始化过程中直接 Shutdown：托盘图标等还在收尾，
+                // 排到消息循环起来之后再关，才能干净退出。
+                base.OnFrameworkInitializationCompleted();
+                Avalonia.Threading.Dispatcher.UIThread.Post(
+                    () => desktop.Shutdown(failures == 0 ? 0 : 1),
+                    Avalonia.Threading.DispatcherPriority.Background);
+                return;
+            }
+
             _mainWindow = new MainWindow();
 
             var icons = TrayIcon.GetIcons(this);
@@ -42,6 +73,19 @@ public class App : Application
     private void OnTrayClicked(object? sender, EventArgs e) => ToggleMainWindow();
 
     private void OnToggleMenuClicked(object? sender, EventArgs e) => ToggleMainWindow();
+
+    private void OnSettingsMenuClicked(object? sender, EventArgs e)
+    {
+        if (_settingsWindow is { IsVisible: true } existing)
+        {
+            existing.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow();
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+    }
 
     private void OnQuitMenuClicked(object? sender, EventArgs e)
     {
@@ -92,18 +136,25 @@ public class App : Application
     {
         while (true)
         {
-            try
+            if (_trayIcon is not null)
             {
-                var quote = await GoldService.Shared.FetchQuoteAsync();
-                var change = quote.ChangeRatePercent is { } rate ? $" ({rate:+0.00;-0.00}%)" : "";
-                if (_trayIcon is not null)
+                if (AppSettings.Shared.ShowGoldInTray)
                 {
-                    _trayIcon.ToolTipText = $"CoolRun · 金价 ¥{quote.CnyPerGram:F2}/克{change}";
+                    try
+                    {
+                        var quote = await GoldService.Shared.FetchQuoteAsync();
+                        var change = quote.ChangeRatePercent is { } rate ? $" ({rate:+0.00;-0.00}%)" : "";
+                        _trayIcon.ToolTipText = $"CoolRun · 金价 ¥{quote.CnyPerGram:F2}/克{change}";
+                    }
+                    catch
+                    {
+                        // 网络失败时保持上一次提示
+                    }
                 }
-            }
-            catch
-            {
-                // 网络失败时保持上一次提示
+                else
+                {
+                    _trayIcon.ToolTipText = "CoolRun";
+                }
             }
 
             await Task.Delay(TimeSpan.FromMinutes(2));

@@ -15,7 +15,15 @@ final class AgentSettings {
         static let maxRounds = "agent.maxRounds"
         static let toolLevel = "agent.toolLevel"
         static let apiKeyAccount = "agent.apiKey"
+        static let scopedAPIKeyAccount = "agent.scopedAPIKey"
+        static let credentialMigrated = "agent.credentialMigrated"
         static let configured = "agent.configured"
+    }
+
+    private struct Credential: Codable {
+        let protocolKind: AgentWireProtocol
+        let endpoint: String
+        let key: String
     }
 
     /// 用哪个引擎跑：原生 Swift 实现，还是 DSH 运行时。
@@ -24,11 +32,17 @@ final class AgentSettings {
     }
 
     var protocolKind: AgentWireProtocol {
-        didSet { persist() }
+        didSet {
+            if oldValue != protocolKind { migrateCredentialIfNeeded() }
+            persist()
+        }
     }
 
     var baseURL: String {
-        didSet { persist() }
+        didSet {
+            if Self.credentialEndpoint(oldValue) != Self.credentialEndpoint(baseURL) { migrateCredentialIfNeeded() }
+            persist()
+        }
     }
 
     var model: String {
@@ -44,8 +58,27 @@ final class AgentSettings {
         didSet { persist() }
     }
 
+    private var credential: Credential?
+    private var needsCredentialMigration = false
+
     var apiKey: String {
-        didSet { LLMKeychain.save(apiKey, account: Keys.apiKeyAccount) }
+        get {
+            guard requiresAPIKey, let credential,
+                  credential.protocolKind == protocolKind,
+                  credential.endpoint == Self.credentialEndpoint(baseURL) else { return "" }
+            return credential.key
+        }
+        set {
+            let updated = Credential(
+                protocolKind: protocolKind,
+                endpoint: Self.credentialEndpoint(baseURL),
+                key: newValue
+            )
+            credential = updated
+            needsCredentialMigration = false
+            _ = persistCredential(updated)
+            persist()
+        }
     }
 
     var hasAPIKey: Bool {
@@ -61,9 +94,18 @@ final class AgentSettings {
         !requiresAPIKey || hasAPIKey
     }
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
+    private let loadSecret: (String) -> String?
+    private let saveSecret: (String, String) -> Bool
 
-    private init() {
+    init(
+        defaults: UserDefaults = .standard,
+        loadSecret: @escaping (String) -> String? = { LLMKeychain.load(account: $0) },
+        saveSecret: @escaping (String, String) -> Bool = { LLMKeychain.save($0, account: $1) }
+    ) {
+        self.defaults = defaults
+        self.loadSecret = loadSecret
+        self.saveSecret = saveSecret
         let storedProtocol = defaults.string(forKey: Keys.protocolKind)
             .flatMap(AgentWireProtocol.init(rawValue:))
 
@@ -77,22 +119,59 @@ final class AgentSettings {
             let storedRounds = defaults.integer(forKey: Keys.maxRounds)
             maxRounds = storedRounds > 0 ? storedRounds : 6
             toolLevel = ToolPermission(rawValue: defaults.integer(forKey: Keys.toolLevel)) ?? .read
-            apiKey = LLMKeychain.load(account: Keys.apiKeyAccount) ?? ""
         } else {
             // 首次使用：从 AI 助手模块的配置派生，避免让用户配两遍。
-            let derived = Self.deriveFromAssistant(defaults: defaults)
+            let derived = Self.deriveFromAssistant(defaults: defaults, loadSecret: loadSecret)
             protocolKind = derived.protocolKind
             baseURL = derived.baseURL
             model = derived.model
             maxRounds = 6
             toolLevel = .read
-            apiKey = derived.apiKey
+            let initial = Credential(
+                protocolKind: derived.protocolKind,
+                endpoint: Self.credentialEndpoint(derived.baseURL),
+                key: derived.apiKey
+            )
+            credential = initial
+            needsCredentialMigration = !initial.key.isEmpty
+        }
+
+        if let storedProtocol {
+            if let serialized = loadSecret(Keys.scopedAPIKeyAccount) {
+                credential = try? JSONDecoder().decode(Credential.self, from: Data(serialized.utf8))
+            } else if !defaults.bool(forKey: Keys.credentialMigrated),
+                      let legacyKey = loadSecret(Keys.apiKeyAccount) {
+                let migrated = Credential(protocolKind: storedProtocol, endpoint: Self.credentialEndpoint(baseURL), key: legacyKey)
+                credential = migrated
+                needsCredentialMigration = true
+            }
+        }
+    }
+
+    private static func credentialEndpoint(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    }
+
+    private func persistCredential(_ credential: Credential) -> Bool {
+        // Legacy keys may only be paired with the configuration that existed at migration time.
+        defaults.set(true, forKey: Keys.credentialMigrated)
+        guard let data = try? JSONEncoder().encode(credential) else { return false }
+        return saveSecret(String(decoding: data, as: UTF8.self), Keys.scopedAPIKeyAccount)
+    }
+
+    private func migrateCredentialIfNeeded() {
+        guard needsCredentialMigration, let credential else { return }
+        needsCredentialMigration = false
+        if persistCredential(credential) {
+            _ = saveSecret("", Keys.apiKeyAccount)
         }
     }
 
     /// 把 AI 助手当前的 provider 配置映射成 Agent 的 wire 协议。
     private static func deriveFromAssistant(
-        defaults: UserDefaults
+        defaults: UserDefaults,
+        loadSecret: (String) -> String?
     ) -> (protocolKind: AgentWireProtocol, baseURL: String, model: String, apiKey: String) {
         let kind = defaults.string(forKey: "llm.activeKind")
             .flatMap(LLMProviderKind.init(rawValue:)) ?? .openai
@@ -106,12 +185,14 @@ final class AgentSettings {
 
         let base = defaults.string(forKey: "llm.\(kind.rawValue).baseURL") ?? kind.defaultBaseURL
         let model = defaults.string(forKey: "llm.\(kind.rawValue).model") ?? kind.defaultModel
-        let key = LLMKeychain.load(account: kind.keychainAccount) ?? ""
+        let key = kind.requiresAPIKey ? (loadSecret(kind.keychainAccount) ?? "") : ""
         return (wireProtocol, base, model, key)
     }
 
     /// 切换协议时，如果当前端点还是上一个协议的默认值，就顺手换成新协议的默认值。
-    func applyProtocolDefaults() {
+    func selectProtocol(_ kind: AgentWireProtocol) {
+        guard kind != protocolKind else { return }
+        protocolKind = kind
         if baseURL.isEmpty || AgentWireProtocol.allCases.contains(where: { $0.defaultBaseURL == baseURL && $0 != protocolKind }) {
             baseURL = protocolKind.defaultBaseURL
         }
@@ -122,13 +203,11 @@ final class AgentSettings {
 
     /// 重新从 AI 助手模块同步一次配置。
     func adoptFromAssistant() {
-        let derived = Self.deriveFromAssistant(defaults: defaults)
+        let derived = Self.deriveFromAssistant(defaults: defaults, loadSecret: loadSecret)
         protocolKind = derived.protocolKind
         baseURL = derived.baseURL
         model = derived.model
-        if !derived.apiKey.isEmpty {
-            apiKey = derived.apiKey
-        }
+        apiKey = derived.apiKey
     }
 
     func makeConfig() throws -> AgentRunConfig {
@@ -175,6 +254,7 @@ final class AgentSettings {
     }
 
     private func persist() {
+        if defaults.string(forKey: Keys.protocolKind) == nil { migrateCredentialIfNeeded() }
         defaults.set(engineKind.rawValue, forKey: Keys.engineKind)
         defaults.set(protocolKind.rawValue, forKey: Keys.protocolKind)
         defaults.set(baseURL, forKey: Keys.baseURL)

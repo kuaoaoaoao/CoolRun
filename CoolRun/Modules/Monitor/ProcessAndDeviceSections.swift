@@ -587,7 +587,7 @@ struct NetworkSection: View {
     var body: some View {
         CollapsibleSection(sectionKey: .network, icon: "network", title: LocalizedString.monitor("network", lang: settings.language), value: networkName) {
             if metrics.downloadSpeed > 0 || metrics.uploadSpeed > 0 {
-                Text("↓\(formatSpeed(metrics.downloadSpeed))")
+                Text("↓\(metrics.downloadSpeed.networkSpeedText)")
                     .foregroundStyle(.blue)
                     .font(.system(size: 10, weight: .medium, design: .monospaced))
             }
@@ -595,8 +595,8 @@ struct NetworkSection: View {
             MetricRow(label: LocalizedString.monitor("local_ip", lang: settings.language), value: localAddressText)
             MetricRow(label: LocalizedString.monitor("interfaces", lang: settings.language), value: metrics.activeInterfaceCount > 0 ? "\(metrics.activeInterfaceCount)" : "--")
             if metrics.downloadSpeed > 0 || metrics.uploadSpeed > 0 {
-                MetricRow(label: "↓ \(LocalizedString.monitor("download", lang: settings.language))", value: formatSpeed(metrics.downloadSpeed))
-                MetricRow(label: "↑ \(LocalizedString.monitor("upload", lang: settings.language))", value: formatSpeed(metrics.uploadSpeed))
+                MetricRow(label: "↓ \(LocalizedString.monitor("download", lang: settings.language))", value: metrics.downloadSpeed.networkSpeedText)
+                MetricRow(label: "↑ \(LocalizedString.monitor("upload", lang: settings.language))", value: metrics.uploadSpeed.networkSpeedText)
                 DualSparklineChart(
                     values1: downloadHistory.values,
                     values2: uploadHistory.values,
@@ -615,16 +615,6 @@ struct NetworkSection: View {
 
     private var localAddressText: String {
         metrics.primaryAddress ?? "--"
-    }
-
-    private func formatSpeed(_ bytesPerSecond: UInt64) -> String {
-        if bytesPerSecond < 1024 {
-            return "\(bytesPerSecond) B/s"
-        } else if bytesPerSecond < 1024 * 1024 {
-            return String(format: "%.1f KB/s", Double(bytesPerSecond) / 1024.0)
-        } else {
-            return String(format: "%.1f MB/s", Double(bytesPerSecond) / (1024.0 * 1024.0))
-        }
     }
 }
 

@@ -32,7 +32,7 @@ enum NoteGroupFilter: Hashable, Identifiable, Sendable {
     }
 }
 
-private struct NotesArchive: Codable {
+struct NotesArchive: Codable {
     var version = 1
     var groups: [NoteGroupRecord] = []
     var notes: [NoteRecord] = []
@@ -54,6 +54,50 @@ final class NotesStore {
     init(fileURL: URL?) {
         self.fileURL = fileURL
         load()
+    }
+
+    var backupArchive: NotesArchive {
+        NotesArchive(groups: groups, notes: notes)
+    }
+
+    func mergeBackup(_ imported: NotesArchive) throws {
+        var mergedGroups = groups
+        var mergedNotes = notes
+        var groupIDs: [UUID: UUID] = [:]
+        for group in imported.groups where groupIDs[group.id] == nil {
+            if let existing = mergedGroups.first(where: { $0.id == group.id }) {
+                groupIDs[group.id] = existing.id
+                continue
+            }
+            let name = Self.normalizedSingleLine(group.name)
+            guard !name.isEmpty else { continue }
+            if let existing = mergedGroups.first(where: {
+                $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+            }) {
+                groupIDs[group.id] = existing.id
+            } else {
+                var recovered = group
+                recovered.name = name
+                mergedGroups.append(recovered)
+                groupIDs[group.id] = recovered.id
+            }
+        }
+
+        let validGroups = Set(mergedGroups.map(\.id))
+        var noteIDs = Set(mergedNotes.map(\.id))
+        for var note in imported.notes where noteIDs.insert(note.id).inserted {
+            note.groupID = note.groupID.flatMap { id in
+                groupIDs[id] ?? (validGroups.contains(id) ? id : nil)
+            }
+            mergedNotes.append(note)
+        }
+        guard mergedGroups != groups || mergedNotes != notes else { return }
+
+        try write(NotesArchive(groups: mergedGroups, notes: mergedNotes))
+        groups = mergedGroups
+        notes = mergedNotes
+        sortGroups()
+        sortNotes()
     }
 
     @discardableResult
@@ -227,11 +271,15 @@ final class NotesStore {
     }
 
     private func save() {
+        try? write(backupArchive)
+    }
+
+    private func write(_ archive: NotesArchive) throws {
         guard let fileURL else { return }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(NotesArchive(groups: groups, notes: notes)) else { return }
-        try? data.write(to: fileURL, options: .atomic)
+        let data = try encoder.encode(archive)
+        try data.write(to: fileURL, options: .atomic)
     }
 }

@@ -13,40 +13,35 @@ struct SettingsCard<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 8) {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppTheme.accent)
-                    .frame(width: 26, height: 26)
-                    .background(
-                        AppTheme.accent.opacity(colorScheme == .dark ? 0.18 : 0.11),
-                        in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    )
+                    .frame(width: 24, height: 24)
+                    .background(AppTheme.selectionSurface(colorScheme), in: RoundedRectangle(cornerRadius: 6))
+                    .accessibilityHidden(true)
 
-                Text(title)
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
 
-                Spacer()
+                    if !description.isEmpty {
+                        Text(description)
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
-
-            Text(description)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            .padding(.horizontal, 2)
 
             content
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(AppTheme.elevatedSurface(colorScheme))
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
-                )
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .appCardSurface(cornerRadius: 10, showsShadow: false)
         }
-        .padding(14)
-        .appCardSurface(cornerRadius: 12, showsShadow: false)
     }
 }
 
@@ -482,47 +477,6 @@ struct HolidayUpdateCard: View {
     }
 }
 
-// MARK: - 语言行
-
-struct LanguageRow: View {
-    let language: AppLanguage
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 10) {
-                Text(languageFlag)
-                    .font(.system(size: 18))
-
-                Text(language.displayName)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.primary)
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color.accentColor)
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var languageFlag: String {
-        switch language {
-        case .chinese: return "🇨🇳"
-        case .english: return "🇺🇸"
-        case .japanese: return "🇯🇵"
-        case .korean: return "🇰🇷"
-        }
-    }
-}
-
 // MARK: - 监控开关行
 
 struct MonitorToggleRow: View {
@@ -547,6 +501,7 @@ struct MonitorToggleRow: View {
                 .toggleStyle(.switch)
                 .tint(Color.accentColor)
                 .labelsHidden()
+                .accessibilityLabel(title)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

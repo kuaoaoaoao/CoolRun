@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Today.TodayPage">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="14,12,14,14" Spacing="10">
+
+      <TextBlock x:Name="GreetingText" Classes="sectionTitle" />
+      <TextBlock x:Name="SubtitleText" Classes="hint" />
+
+      <!-- 金价 -->
+      <Border x:Name="GoldCard" Classes="card interactive">
+        <StackPanel Spacing="4">
+          <TextBlock Text="金价" Classes="label" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock x:Name="GoldPriceText" Classes="value" FontSize="20" />
+            <TextBlock x:Name="GoldChangeText" FontSize="12" VerticalAlignment="Bottom"
+                       Margin="0,0,0,3" />
+          </StackPanel>
+          <TextBlock x:Name="GoldMetaText" Classes="hint" />
+        </StackPanel>
+      </Border>
+
+      <!-- 系统 -->
+      <Border x:Name="SystemCard" Classes="card interactive">
+        <StackPanel Spacing="7">
+          <TextBlock Text="系统" Classes="label" />
+          <StackPanel Spacing="3">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Grid.Column="0" Text="CPU" Classes="sub" Width="34" />
+              <ProgressBar Grid.Column="1" x:Name="CpuBar" Classes="meter" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="CpuText" Classes="sub" Width="42"
+                         TextAlignment="Right" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Grid.Column="0" Text="内存" Classes="sub" Width="34" />
+              <ProgressBar Grid.Column="1" x:Name="MemoryBar" Classes="meter" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="MemoryText" Classes="sub" Width="42"
+                         TextAlignment="Right" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Grid.Column="0" Text="磁盘" Classes="sub" Width="34" />
+              <ProgressBar Grid.Column="1" x:Name="StorageBar" Classes="meter" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="StorageText" Classes="sub" Width="42"
+                        TextAlignment="Right" />
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- 备忘录 -->
+      <Border x:Name="NotesCard" Classes="card interactive">
+        <StackPanel Spacing="4">
+          <TextBlock Text="备忘录" Classes="label" />
+          <StackPanel x:Name="RecentNotes" Spacing="3" />
+        </StackPanel>
+      </Border>
+
+      <!-- 剪贴板 -->
+      <Border x:Name="ClipboardCard" Classes="card interactive">
+        <StackPanel Spacing="4">
+          <TextBlock Text="剪贴板" Classes="label" />
+          <TextBlock x:Name="ClipboardCountText" Classes="value" FontSize="16" />
+          <TextBlock x:Name="ClipboardPreviewText" Classes="hint" />
+        </StackPanel>
+      </Border>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -28,7 +28,7 @@ struct EnglishLearningView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 7) {
             dailyProgress
             categoryPicker
 
@@ -56,8 +56,8 @@ struct EnglishLearningView: View {
                 .frame(maxHeight: .infinity)
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: 410, maxHeight: .infinity, alignment: .top)
+        .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .appCardSurface(cornerRadius: 12)
         .overlay {
             if showVoiceOnboarding {
@@ -86,7 +86,7 @@ struct EnglishLearningView: View {
         }
     }
 
-    /// 课本管理面板 660x520 远超 320pt 弹窗，经 MacAppDelegate 以独立窗口打开；取不到 delegate 时回退 sheet
+    /// 经 MacAppDelegate 以独立窗口打开；取不到 delegate 时回退 sheet。
     private func openTextbookManager() {
         if let delegate = NSApp.delegate as? MacAppDelegate {
             delegate.openEnglishTextbookManagerWindow()
@@ -216,7 +216,7 @@ struct EnglishLearningView: View {
                             .truncationMode(.tail)
                     }
                     .frame(maxWidth: .infinity, minHeight: 24)
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                     .foregroundStyle(manager.category == category ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
                     .background {
                         if manager.category == category {
@@ -286,7 +286,7 @@ struct EnglishLearningView: View {
             .frame(maxHeight: .infinity)
         }
         .padding(11)
-        .frame(maxWidth: .infinity, minHeight: 208, maxHeight: 236, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 190, maxHeight: 220, alignment: .topLeading)
         .background(AppTheme.elevatedSurface(colorScheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)

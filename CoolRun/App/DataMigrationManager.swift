@@ -82,13 +82,16 @@ final class DataMigrationManager {
             )
             guard confirmed else { return false }
 
-            restoreArchive(archive)
+            try restoreArchive(archive)
             return true
         } catch {
-            lastErrorMessage = LocalizedString.migration("import_corrupt") + "：\(error.localizedDescription)"
+            let message = error is DecodingError
+                ? LocalizedString.migration("import_corrupt") + "\n" + error.localizedDescription
+                : error.localizedDescription
+            lastErrorMessage = message
             showAlert(
                 title: LocalizedString.migration("import_failed"),
-                message: LocalizedString.migration("import_corrupt") + "：\(error.localizedDescription)",
+                message: message,
                 style: .critical
             )
             return false
@@ -99,7 +102,7 @@ final class DataMigrationManager {
 
     private func buildArchive() -> DataArchive {
         DataArchive(
-            version: 3,
+            version: 4,
             exportedAt: Date(),
             appVersion: AppVersion.current.marketingVersion,
             birthdays: BirthdayManager.shared.getAllBirthdays(),
@@ -110,11 +113,15 @@ final class DataMigrationManager {
             goldTrades: GoldTradeStore.shared.records.isEmpty ? nil : GoldTradeStore.shared.records,
             appSettings: exportSettings(),
             goldWeeklyForecastRecords: GoldWeeklyForecastStore.shared.records.isEmpty
-                ? nil : GoldWeeklyForecastStore.shared.records
+                ? nil : GoldWeeklyForecastStore.shared.records,
+            notesArchive: NotesStore.shared.backupArchive
         )
     }
 
-    private func restoreArchive(_ archive: DataArchive) {
+    private func restoreArchive(_ archive: DataArchive) throws {
+        if let notes = archive.notesArchive {
+            try NotesStore.shared.mergeBackup(notes)
+        }
         // 1. 恢复生日数据
         if !archive.birthdays.isEmpty {
             let existing = BirthdayManager.shared.getAllBirthdays()
@@ -221,13 +228,17 @@ final class DataMigrationManager {
             englishSpeakTranslation: s.englishSpeakTranslation,
             goldHoldingGramsText: UserDefaults.standard.string(forKey: "goldHoldingGramsText"),
             goldHoldingAverageCostText: UserDefaults.standard.string(forKey: "goldHoldingAverageCostText"),
-            visibleTabs: s.visibleTabRaws.sorted()
+            visibleTabs: s.visibleTabRaws.sorted(),
+            appearance: s.appearance.rawValue,
+            monitorLayout: s.monitorLayout.rawValue
         )
     }
 
     private func restoreSettings(_ data: SettingsData) {
         let s = AppSettings.shared
         if let lang = AppLanguage(rawValue: data.language) { s.language = lang }
+        if let appearance = data.appearance.flatMap(AppAppearance.init(rawValue:)) { s.appearance = appearance }
+        if let layout = data.monitorLayout.flatMap(MonitorLayout.init(rawValue:)) { s.monitorLayout = layout }
         if let mode = MenuBarDisplayMode(rawValue: data.menuBarDisplayMode) { s.menuBarDisplayMode = mode }
         if let rate = SystemRefreshRate(rawValue: data.systemRefreshRate) { s.systemRefreshRate = rate }
         if let rate = GoldRefreshRate(rawValue: data.goldRefreshRate) { s.goldRefreshRate = rate }
@@ -283,6 +294,9 @@ final class DataMigrationManager {
         }
         if let countdownEvents = archive.countdownEvents, !countdownEvents.isEmpty {
             parts.append("• \(LocalizedString.migration("countdown_items")) \(countdownEvents.count)")
+        }
+        if let notes = archive.notesArchive, !notes.notes.isEmpty || !notes.groups.isEmpty {
+            parts.append("• \(LocalizedString.migration("note_items")) \(notes.notes.count) · \(LocalizedString.migration("note_group_items")) \(notes.groups.count)")
         }
         if let english = archive.englishProgress, !english.records.isEmpty {
             parts.append("• \(LocalizedString.migration("english_items")) \(english.records.count)")
@@ -347,6 +361,7 @@ struct DataArchive: Codable {
     let appSettings: SettingsData?
     // v3 追加：一周预测记录（可选，兼容旧档案）
     let goldWeeklyForecastRecords: [GoldWeeklyForecastRecord]?
+    var notesArchive: NotesArchive? = nil
 }
 
 // Extension to make GoldPredictionLearningRecord conform to Codable if needed
@@ -380,4 +395,6 @@ struct SettingsData: Codable {
     let goldHoldingAverageCostText: String?
     // v4 追加：面板模块显隐配置（可选，兼容旧档案）
     let visibleTabs: [String]?
+    var appearance: String? = nil
+    var monitorLayout: String? = nil
 }

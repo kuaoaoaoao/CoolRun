@@ -16,6 +16,10 @@
     <PackageReference Include="Avalonia" Version="11.3.2" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.2" />
+    <!-- 温度采样走 WMI（root\WMI 的 MSAcpi_ThermalZoneTemperature），见 Services/ThermalSampler.cs。
+         另外：Avalonia.Desktop 会传递引入 Tmds.DBus.Protocol（Linux 的 DBus 后端），
+         restore 时可能报 NU1903 安全公告 —— 那是上游依赖，Windows 包里不含这个 dll。 -->
+    <PackageReference Include="System.Management" Version="9.0.0" />
   </ItemGroup>
 
   <ItemGroup>

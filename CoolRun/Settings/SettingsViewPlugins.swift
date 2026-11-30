@@ -21,42 +21,15 @@ extension SettingsView {
                 )
             ) {
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 8) {
-                        Button {
-                            installPlugin()
-                        } label: {
-                            Label(
-                                LocalizedString.l(lang, en: "Install Plugin…", zh: "安装插件…", ja: "プラグインをインストール…", ko: "플러그인 설치…"),
-                                systemImage: "plus"
-                            )
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            pluginActions(lang)
                         }
+                        .fixedSize(horizontal: true, vertical: false)
 
-                        Button {
-                            try? FileManager.default.createDirectory(
-                                at: PluginManager.rootDirectory,
-                                withIntermediateDirectories: true
-                            )
-                            NSWorkspace.shared.open(PluginManager.rootDirectory)
-                        } label: {
-                            Label(
-                                LocalizedString.l(lang, en: "Open Plugin Folder", zh: "打开插件目录", ja: "プラグインフォルダを開く", ko: "플러그인 폴더 열기"),
-                                systemImage: "folder"
-                            )
+                        VStack(alignment: .leading, spacing: 8) {
+                            pluginActions(lang)
                         }
-
-                        Spacer()
-
-                        Text(
-                            LocalizedString.l(
-                                lang,
-                                en: "\(PluginManager.shared.plugins.count) installed",
-                                zh: "\(PluginManager.shared.plugins.count) 个已安装",
-                                ja: "\(PluginManager.shared.plugins.count) 件インストール済み",
-                                ko: "\(PluginManager.shared.plugins.count)개 설치됨"
-                            )
-                        )
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
                     }
 
                     if let error = PluginManager.shared.lastError {
@@ -73,47 +46,76 @@ extension SettingsView {
                         }
                     }
                 }
+                .padding(12)
             }
 
             SettingsCard(
                 icon: "chevron.left.forwardslash.chevron.right",
                 title: LocalizedString.l(lang, en: "Write a Plugin", zh: "写一个插件", ja: "プラグインを書く", ko: "플러그인 작성하기"),
-                description: LocalizedString.l(
-                    lang,
-                    en: "manifest.json declares the tools and main.js implements them in plain JavaScript. The only available APIs are coolrun.log / storage / httpGet / notify / copy; declare the capabilities you need in permissions.",
-                    zh: "manifest.json 声明工具，main.js 用普通 JavaScript 实现。可用的接口只有 coolrun.log / storage / httpGet / notify / copy，需要什么能力就在 permissions 里声明。",
-                    ja: "manifest.json でツールを宣言し、main.js を素の JavaScript で実装します。利用できる API は coolrun.log / storage / httpGet / notify / copy のみで、必要な権限は permissions に宣言します。",
-                    ko: "manifest.json 에서 도구를 선언하고 main.js 를 순수 JavaScript 로 구현합니다. 사용 가능한 API 는 coolrun.log / storage / httpGet / notify / copy 뿐이며, 필요한 권한은 permissions 에 선언합니다."
-                )
+                description: ""
             ) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("manifest.json")
-                        .font(.caption.weight(.semibold))
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(LocalizedString.l(
+                            lang,
+                            en: "Declare the tools and permissions in manifest.json. Implement the tools in main.js.",
+                            zh: "在 manifest.json 中声明工具和权限，在 main.js 中实现工具。",
+                            ja: "manifest.json にツールと権限を宣言し、main.js に実装します。",
+                            ko: "manifest.json에 도구와 권한을 선언하고 main.js에 도구를 구현합니다."
+                        ))
+                        .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(manifestSample(lang))
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            Color(nsColor: .textBackgroundColor).opacity(0.6),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
+                        .fixedSize(horizontal: false, vertical: true)
 
-                    Text("main.js")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    Text(scriptSample(lang))
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            Color(nsColor: .textBackgroundColor).opacity(0.6),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
+                        pluginExample(filename: "manifest.json", source: manifestSample(lang))
+                        pluginExample(filename: "main.js", source: scriptSample(lang))
+                    }
+                    .padding(.top, 8)
+                } label: {
+                    Text(LocalizedString.l(lang, en: "View example", zh: "查看示例", ja: "サンプルを表示", ko: "예제 보기"))
                 }
+                .padding(12)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func pluginActions(_ lang: AppLanguage) -> some View {
+        Button(action: installPlugin) {
+            Label(
+                LocalizedString.l(lang, en: "Install Plugin…", zh: "安装插件…", ja: "プラグインをインストール…", ko: "플러그인 설치…"),
+                systemImage: "plus"
+            )
+        }
+
+        Button {
+            try? FileManager.default.createDirectory(
+                at: PluginManager.rootDirectory,
+                withIntermediateDirectories: true
+            )
+            NSWorkspace.shared.open(PluginManager.rootDirectory)
+        } label: {
+            Label(
+                LocalizedString.l(lang, en: "Open Plugin Folder", zh: "打开插件目录", ja: "プラグインフォルダを開く", ko: "플러그인 폴더 열기"),
+                systemImage: "folder"
+            )
+        }
+    }
+
+    private func pluginExample(filename: String, source: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(filename)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal) {
+                Text(source)
+                    .font(.system(size: 11, design: .monospaced))
+                    .textSelection(.enabled)
+                    .fixedSize()
+                    .padding(10)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .background(Color(nsColor: .textBackgroundColor).opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
         }
     }
 

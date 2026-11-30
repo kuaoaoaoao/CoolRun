@@ -170,6 +170,9 @@ final class CountdownModelTests: XCTestCase {
         XCTAssertEqual(archive.version, 1)
         XCTAssertNil(archive.countdownEvents)
         XCTAssertNil(archive.appSettings?.goldHoldingGramsText)
+        XCTAssertNil(archive.notesArchive)
+        XCTAssertNil(archive.appSettings?.appearance)
+        XCTAssertNil(archive.appSettings?.monitorLayout)
     }
 
     // MARK: - v3 周预测档案兼容

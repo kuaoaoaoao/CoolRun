@@ -3,6 +3,7 @@
              x:Class="CoolRun.App">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://CoolRun/Core/AppTheme.axaml" />
   </Application.Styles>
 
   <!-- 托盘图标：左键弹出面板，右键菜单 -->
@@ -14,6 +15,8 @@
         <TrayIcon.Menu>
           <NativeMenu>
             <NativeMenuItem Header="显示 / 隐藏" Click="OnToggleMenuClicked" />
+            <NativeMenuItemSeparator />
+            <NativeMenuItem Header="设置…" Click="OnSettingsMenuClicked" />
             <NativeMenuItemSeparator />
             <NativeMenuItem Header="退出 CoolRun" Click="OnQuitMenuClicked" />
           </NativeMenu>

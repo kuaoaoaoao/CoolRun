@@ -3,11 +3,11 @@
 [![macOS CI](https://github.com/kuaoaoaoao/CoolRun/actions/workflows/build-macos.yml/badge.svg)](https://github.com/kuaoaoaoao/CoolRun/actions/workflows/build-macos.yml)
 [![PolyForm Noncommercial License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-orange.svg)](LICENSE)
 
-CoolRun 是一款原生 macOS 菜单栏效率工具，把系统监控、Mac 诊断、实时金价、日历倒数日、备忘录、剪切板历史、英语学习和 AI 额度放进一个轻量悬浮窗。
+CoolRun 是一款原生 macOS 菜单栏效率工具，把系统监控、Mac 诊断、实时金价、日历倒数日、备忘录、剪切板历史、英语学习和 AI 助手放进一个轻量悬浮窗。
 
-它默认常驻菜单栏，不占 Dock，也不会打扰你正在做的事。菜单栏上可以显示金价、日期、系统状态、英语内容、最近倒数日或 Codex/Claude 剩余额度；左键点开悬浮面板就能查看全部内容，面板还能固定，适合边工作边瞄一眼数据或学两个单词。
+它默认常驻菜单栏，不占 Dock，也不会打扰你正在做的事。菜单栏上可以显示金价、日期、系统状态、英语内容或最近倒数日；左键点开悬浮面板就能查看全部内容，面板还能固定，适合边工作边瞄一眼数据或学两个单词。
 
-面板顶部有 9 个功能模块可以切换，**默认只显示监控、金价、日历、剪切板四个**，其他模块在「设置 → 通用 → 面板模块」里按需打开，界面清清爽爽。
+面板顶部有 9 个功能模块可以切换，**默认只显示监控、金价、备忘录、剪切板四个**，其他模块在「设置 → 通用 → 面板模块」里按需打开，界面清清爽爽。
 
 ![CoolRun 动态演示](docs/images/CoolRunShowDemo.gif)
 
@@ -19,10 +19,10 @@ CoolRun 是一款原生 macOS 菜单栏效率工具，把系统监控、Mac 诊�
 - **金价分析**：浙商银行积存金实时价格、历史走势、技术指标，并用大白话给出新手结论。
 - **个人持仓**：输入克数和买入均价，自动算成本、市值、浮盈浮亏，并给出分批补仓或止盈建议。
 - **日历与生日**：内置日历、农历、节假日调休，支持生日管理和公历/农历倒数日。
-- **今天与提醒**：把系统健康、倒数日、生日、英语打卡和 AI 额度按紧急程度汇总排序，重要事项直接跳转。
+- **今天与提醒**：把系统健康、倒数日、生日和英语打卡按紧急程度汇总排序，重要事项直接跳转。
 - **备忘录与剪切板**：支持分组、搜索、固定的本地备忘录，以及纯文本剪切板历史。
 - **英语学习**：内置日常、小学到 TOEFL 等分级词汇与短文，记录掌握度和连续学习天数，用系统语音朗读。
-- **AI 额度**：统一展示 Codex 与 Claude Code 的剩余比例、重置时间和使用节奏。
+- **AI 助手**：连接模型后在面板中对话，通过授权的工具查看本机状态。
 - **Mac 诊断**：排查睡眠耗电、逐层检测网络、分析 System Data 占用，并安全清理高置信度应用残留。
 - **菜单栏自定义**：菜单栏可显示单项、双项组合或定时轮播，金币图标支持 5 种动作和 5 种外观。
 
@@ -32,7 +32,6 @@ CoolRun 是一款原生 macOS 菜单栏效率工具，把系统监控、Mac 诊�
 - 你想知道 Mac 当前是不是高负载、内存是否紧张、温度是否偏高。
 - 你想排查 Mac 为什么睡不着、网络哪一层异常，或 System Data 为什么变大。
 - 你想要一个小白也能看懂的金价分析面板，而不只是技术指标。
-- 你同时使用 Codex 或 Claude Code，希望随手查看额度和重置时间。
 - 你想把考试、纪念日等公历或农历日期固定在菜单栏。
 - 你喜欢小巧、原生、不会占 Dock 的菜单栏工具。
 - 你想参考一个 SwiftUI + AppKit 的 macOS 菜单栏应用实现。
@@ -94,11 +93,6 @@ CoolRun 是一款原生 macOS 菜单栏效率工具，把系统监控、Mac 诊�
       <br>
       <sub>英语学习</sub>
     </td>
-    <td align="center">
-      <img src="docs/images/feature-ai.png" width="300" alt="AI 额度">
-      <br>
-      <sub>AI 额度</sub>
-    </td>
   </tr>
 </table>
 
@@ -144,8 +138,8 @@ sudo xattr -cr /Applications/CoolRun.app
 
 ### 面板模块自定义
 
-- 面板导航栏的 9 个功能模块（今天、监控、金价、日历、英语、Codex、备忘录、剪切板、诊断）都可在「设置 → 通用 → 面板模块」中独立开关。
-- 默认只显示监控、金价、日历、剪切板；其余模块按需开启。
+- 面板导航栏的 9 个功能模块（今天、监控、金价、日历、英语、AI 助手、备忘录、剪切板、诊断）都可在「设置 → 通用 → 面板模块」中独立开关。
+- 默认只显示监控、金价、备忘录、剪切板；其余模块按需开启。
 - 至少保留一个模块可见，最后一个模块的开关会被锁定，导航栏不会变空。
 - 关闭当前正在查看的模块时会自动切换到第一个可见模块。
 - 显隐配置保存在本机，并随数据备份与迁移一同导出导入。
@@ -153,7 +147,7 @@ sudo xattr -cr /Applications/CoolRun.app
 ### 菜单栏常驻
 
 - 不占用 Dock，不打断当前工作。
-- 菜单栏可显示实时金价、日期、CPU、内存、实时网速、英语内容、AI 额度或最近倒数日，并支持双项组合与定时轮播。
+- 菜单栏可显示实时金价、日期、CPU、内存、实时网速、英语内容或最近倒数日，并支持双项组合与定时轮播。
 - 金币图标根据 CPU 占用动态加速，负载越高动作越快。
 - 支持经典翻面、招财弹跳、抛金币、金币滚动和金光闪闪 5 种动作。
 - 支持人民币金币、招财福币、上涨金币、方孔古钱和星光金币 5 种外观。
@@ -229,14 +223,10 @@ sudo xattr -cr /Applications/CoolRun.app
 - 支持公历/农历倒数日，并可直接为选中日期创建事件。
 - 菜单栏也可切换为日期显示模式。
 
-### AI 额度
+### AI 助手
 
-- 统一展示 Codex 与 Claude Code 用量状态。
-- 自动选择剩余最少的额度窗口作为总览重点。
-- 展示剩余比例、预计重置时间和当前使用节奏。
-- Codex 可查看近期本地任务；Claude 使用本机 Claude Code 登录凭据读取官方 usage 接口。
-- 只在 AI 面板可见时刷新，避免后台空转和接口限频。
-- 额度提醒默认关闭，用户主动开启后才请求通知权限。
+- 在 AI 面板设置接入协议、接口地址和模型。
+- 按需配置引擎与工具权限。持久修改类工具执行前会请求确认。
 
 ### 英语学习
 
@@ -252,7 +242,7 @@ sudo xattr -cr /Applications/CoolRun.app
 - 可选择菜单栏单项显示、双项组合或定时轮播金价、日期、CPU、内存、实时网速等信息。
 - 支持登录 Mac 时自动启动。
 - 可分别调整金币外观、动作、动画流畅度、系统采样和金价更新频率。
-- 匿名使用数据统计默认关闭；未配置分析令牌的源码构建无法开启。
+- 匿名使用数据统计默认关闭。已配置统计服务的版本会询问是否分享，可在「设置 → 通用 → 隐私」更改选择。
 - 可开关各个系统监控模块，以及面板导航栏显示哪些功能模块。
 - 支持本地备份和兼容旧版本的合并导入。
 - 设置页可打开 GitHub 项目主页和 Releases。
@@ -364,8 +354,6 @@ CoolRun
 │   ├── GoldTradeStore.swift
 │   ├── CalendarView.swift
 │   ├── CountdownModel.swift
-│   ├── CodexMonitor.swift
-│   ├── ClaudeMonitor.swift
 │   ├── EnglishLearningManager.swift
 │   ├── SystemMonitorViewModel.swift
 │   ├── SystemSampler.swift
@@ -402,7 +390,6 @@ CoolRun
 - `NotesStore.swift`、`NotesView.swift`：本地分组备忘录数据与界面。
 - `ClipboardHistoryStore.swift`、`ClipboardHistoryView.swift`：本地纯文本剪切板历史与管理界面。
 - `CountdownModel.swift`：公历/农历倒数日和日期匹配。
-- `CodexMonitor.swift`、`ClaudeMonitor.swift`：本机 AI 客户端额度与任务状态。
 - `EnglishLearningManager.swift`：英语内容队列、学习进度和语音流程。
 - `SettingsView.swift`：设置页面。
 - `scripts/create-dmg.sh`：DMG 打包脚本。

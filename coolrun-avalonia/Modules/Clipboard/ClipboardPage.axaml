@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Clipboard.ClipboardPage">
+
+  <Grid RowDefinitions="Auto,Auto,*" Margin="0">
+
+    <!-- 顶部：搜索 + 清空 -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="14,12,14,8">
+      <TextBox Grid.Column="0" x:Name="SearchBox" Watermark="搜索剪贴板历史" FontSize="12.5"
+               TextChanged="OnSearchChanged" />
+      <Button Grid.Column="1" Content="清空" Classes="segment" Padding="10,4"
+              FontSize="11" Margin="8,0,0,0" Click="OnClearClicked" />
+    </Grid>
+
+    <TextBlock Grid.Row="1" x:Name="SummaryText" Classes="hint" Margin="14,0,14,8" />
+
+    <!-- 列表 -->
+    <ScrollViewer Grid.Row="2" Margin="14,0,14,12" VerticalScrollBarVisibility="Auto">
+      <StackPanel x:Name="EntryList" Spacing="6" />
+    </ScrollViewer>
+  </Grid>
+</UserControl>

@@ -31,6 +31,11 @@ final class ClipboardHistoryStore {
     /// 都会卡一下。64 KB 足够放下一屏代码或一篇短文。
     nonisolated static let textByteLimit = 64 * 1024
     nonisolated static let monitoringDefaultsKey = "clipboard_history_monitoring_enabled"
+    private static let ignoredPasteboardTypes = [
+        NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"),
+        NSPasteboard.PasteboardType("org.nspasteboard.TransientType"),
+        NSPasteboard.PasteboardType("com.agilebits.onepassword"),
+    ]
     nonisolated static func truncationMarker(lang: AppLanguage) -> String {
         "\n" + LocalizedString.l(
             lang,
@@ -96,11 +101,13 @@ final class ClipboardHistoryStore {
 
     /// Writes an entry to the pasteboard without promoting it to the top of
     /// history, so in-app copies and quick-paste shortcuts keep a stable order.
-    func copyToPasteboard(id: UUID) {
-        guard let entry = entries.first(where: { $0.id == id }) else { return }
+    @discardableResult
+    func copyToPasteboard(id: UUID) -> Bool {
+        guard let entry = entries.first(where: { $0.id == id }) else { return false }
         pasteboard.clearContents()
-        pasteboard.setString(entry.text, forType: .string)
+        let didCopy = pasteboard.setString(entry.text, forType: .string)
         lastChangeCount = pasteboard.changeCount
+        return didCopy
     }
 
     func togglePin(id: UUID) {
@@ -193,6 +200,7 @@ final class ClipboardHistoryStore {
         guard currentChangeCount != lastChangeCount else { return }
         lastChangeCount = currentChangeCount
         guard isMonitoringEnabled,
+              pasteboard.availableType(from: Self.ignoredPasteboardTypes) == nil,
               let text = pasteboard.string(forType: .string) else { return }
         ingest(text)
     }

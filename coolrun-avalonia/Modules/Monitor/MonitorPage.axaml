@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Monitor.MonitorPage">
+
+  <ScrollViewer>
+    <StackPanel Margin="12,0,12,10" Spacing="8">
+
+      <!-- CPU -->
+      <Border Classes="card">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock Classes="label" Text="CPU" />
+            <TextBlock x:Name="CpuUsageText" Classes="value" Text="--%" HorizontalAlignment="Right" />
+          </DockPanel>
+          <ProgressBar x:Name="CpuBar" Classes="meter" />
+          <DockPanel Margin="0,4,0,0">
+            <TextBlock x:Name="CpuDetailText" Classes="hint" Text="-- 核心" />
+            <TextBlock x:Name="CpuLoadText" Classes="hint" Text="" HorizontalAlignment="Right" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- 内存 -->
+      <Border Classes="card">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock Classes="label" Text="内存" />
+            <TextBlock x:Name="MemUsageText" Classes="value" Text="--%" HorizontalAlignment="Right" />
+          </DockPanel>
+          <ProgressBar x:Name="MemBar" Classes="meter" />
+          <TextBlock x:Name="MemDetailText" Classes="hint" Text="-- / --" Margin="0,4,0,0" />
+        </StackPanel>
+      </Border>
+
+      <!-- 磁盘 -->
+      <Border Classes="card">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock Classes="label" Text="磁盘" />
+            <TextBlock x:Name="DiskUsageText" Classes="value" Text="--%" HorizontalAlignment="Right" />
+          </DockPanel>
+          <ProgressBar x:Name="DiskBar" Classes="meter" />
+          <TextBlock x:Name="DiskDetailText" Classes="hint" Text="-- / --" Margin="0,4,0,0" />
+        </StackPanel>
+      </Border>
+
+      <!-- 网络 / 开机时长 -->
+      <Border Classes="card">
+        <StackPanel Spacing="6">
+          <DockPanel>
+            <TextBlock Classes="label" Text="网络" />
+            <TextBlock x:Name="NetSpeedText" Classes="value" FontSize="12.5" Text="↓ --  ↑ --"
+                       HorizontalAlignment="Right" />
+          </DockPanel>
+          <DockPanel>
+            <TextBlock Classes="label" Text="开机时长" />
+            <TextBlock x:Name="UptimeText" Classes="value" FontSize="12.5" Text="--" HorizontalAlignment="Right" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock x:Name="PlatformHintText" Classes="hint" Text="" TextWrapping="Wrap" Margin="2,2,2,0" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

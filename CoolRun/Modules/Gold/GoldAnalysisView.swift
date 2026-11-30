@@ -359,34 +359,8 @@ struct GoldAnalysisView: View {
 
     private func capturePositionIfValid() {
         guard let statistics = viewModel.statistics,
-              let advice = makePositionAdvice(currentPrice: statistics.currentPrice) else { return }
-        Analytics.capture(.goldPositionAnalyzed, properties: [
-            "profit_state": profitState(for: advice.profitLoss),
-            "profit_percent_bucket": profitPercentBucket(for: advice.profitPercent),
-            "tone": advice.tone == .positive ? "positive" : advice.tone == .cautious ? "cautious" : "defensive",
-        ], minimumInterval: 30)
-    }
-
-    private func profitState(for profitLoss: Double) -> String {
-        if profitLoss > 0 { return "profit" }
-        if profitLoss < 0 { return "loss" }
-        return "break_even"
-    }
-
-    private func profitPercentBucket(for profitPercent: Double) -> String {
-        let percent = abs(profitPercent)
-        switch percent {
-        case 0..<1:
-            return "0_1"
-        case 1..<3:
-            return "1_3"
-        case 3..<5:
-            return "3_5"
-        case 5..<10:
-            return "5_10"
-        default:
-            return "10_plus"
-        }
+              makePositionAdvice(currentPrice: statistics.currentPrice) != nil else { return }
+        Analytics.capture(.goldPositionAnalyzed, minimumInterval: 30)
     }
 
     private func header(statistics: PriceStatistics) -> some View {

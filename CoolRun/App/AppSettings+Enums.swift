@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AppKit
 
 enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     case chinese = "zh"
@@ -20,6 +21,54 @@ enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
 
     var locale: Locale {
         Locale(identifier: rawValue)
+    }
+}
+
+enum AppAppearance: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: Self { self }
+
+    var nativeAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+
+    func displayName(lang: AppLanguage) -> String {
+        switch self {
+        case .system: LocalizedString.l(lang, en: "System", zh: "跟随系统", ja: "システムに合わせる", ko: "시스템 설정")
+        case .light: LocalizedString.l(lang, en: "Light", zh: "浅色", ja: "ライト", ko: "라이트")
+        case .dark: LocalizedString.l(lang, en: "Dark", zh: "深色", ja: "ダーク", ko: "다크")
+        }
+    }
+}
+
+enum MonitorLayout: String, CaseIterable, Identifiable {
+    case classic = "table"
+    case trends
+    case cards
+
+    var id: Self { self }
+
+    var icon: String {
+        switch self {
+        case .trends: "chart.xyaxis.line"
+        case .classic: "list.bullet.rectangle"
+        case .cards: "square.grid.2x2"
+        }
+    }
+
+    func displayName(lang: AppLanguage) -> String {
+        switch self {
+        case .trends: LocalizedString.l(lang, en: "Dual trends", zh: "双线趋势", ja: "2本のトレンド", ko: "이중 추세")
+        case .classic: LocalizedString.l(lang, en: "Classic", zh: "经典简约", ja: "クラシック", ko: "클래식")
+        case .cards: LocalizedString.l(lang, en: "Metric cards", zh: "分区卡片", ja: "メトリックカード", ko: "지표 카드")
+        }
     }
 }
 

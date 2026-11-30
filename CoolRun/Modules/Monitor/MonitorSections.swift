@@ -30,16 +30,15 @@ struct CollapsibleSection<Header: View, Content: View>: View {
         VStack(spacing: 0) {
             Button {
                 disclosure.toggle(sectionKey)
+                if sectionKey == .history, isExpanded {
+                    Analytics.capture(.monitorHistoryExpanded)
+                }
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: icon)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(healthColor ?? AppTheme.icon(colorScheme))
-                        .frame(width: 24, height: 24)
-                        .background(
-                            (healthColor ?? AppTheme.icon(colorScheme)).opacity(0.1),
-                            in: RoundedRectangle(cornerRadius: 6.5, style: .continuous)
-                        )
+                        .frame(width: 20, height: 20)
 
                     Text(title)
                         .foregroundStyle(AppTheme.textPrimary(colorScheme))
@@ -59,9 +58,8 @@ struct CollapsibleSection<Header: View, Content: View>: View {
                         .foregroundStyle(AppTheme.textSecondary(colorScheme).opacity(0.55))
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .frame(minHeight: 34)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 35)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -133,136 +131,6 @@ enum MonitorHealthStatus {
     }
 }
 
-struct MonitorStatusHeader: View {
-    let status: MonitorHealthStatus
-    let updatedAt: Date
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var settings = AppSettings.shared
-    private let disclosure = MonitorSectionDisclosure.shared
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Text(LocalizedString.monitor("device_status", lang: settings.language))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(AppTheme.textPrimary(colorScheme))
-                .lineLimit(1)
-
-            Circle()
-                .fill(AppTheme.healthy)
-                .frame(width: 5, height: 5)
-                .help(LocalizedString.monitor("live", lang: settings.language))
-                .accessibilityLabel(LocalizedString.monitor("live", lang: settings.language))
-
-            Spacer(minLength: 2)
-
-            Label(status.title(language: settings.language), systemImage: status.icon)
-                .font(.system(size: 9.5, weight: .semibold))
-                .foregroundStyle(status.color)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3.5)
-                .background(status.color.opacity(0.11), in: Capsule())
-                .help(updatedAt.formatted(date: .omitted, time: .standard))
-
-            Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                    disclosure.setAll(!disclosure.hasExpandedSection)
-                }
-            } label: {
-                Image(systemName: disclosure.hasExpandedSection
-                    ? "arrow.down.right.and.arrow.up.left"
-                    : "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 9.5, weight: .bold))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    .frame(width: 20, height: 20)
-                    .background(
-                        colorScheme == .dark ? Color.white.opacity(0.07) : Color.black.opacity(0.05),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    )
-            }
-            .buttonStyle(.plain)
-            .help(disclosure.hasExpandedSection ? collapseAllHint : expandAllHint)
-            .accessibilityLabel(disclosure.hasExpandedSection ? collapseAllHint : expandAllHint)
-        }
-        .padding(.horizontal, 2)
-        .frame(minHeight: 24)
-    }
-
-    private var expandAllHint: String {
-        LocalizedString.monitor("expand_all", lang: settings.language)
-    }
-
-    private var collapseAllHint: String {
-        LocalizedString.monitor("collapse_all", lang: settings.language)
-    }
-}
-
-struct ResourceMetricCard: View {
-    let icon: String
-    let title: String
-    let value: String
-    let detail: String
-    let progress: Double
-    let history: [Double]
-    let tint: Color
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(tint)
-
-                Text(title)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    .lineLimit(1)
-
-                Spacer(minLength: 2)
-
-                Circle()
-                    .fill(tint)
-                    .frame(width: 4.5, height: 4.5)
-            }
-
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value)
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(AppTheme.textPrimary(colorScheme))
-                    .monospacedDigit()
-                    .lineLimit(1)
-
-                Text(detail)
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-
-                Spacer(minLength: 0)
-            }
-
-            ZStack(alignment: .bottom) {
-                SparklineChart(
-                    values: history,
-                    color: tint,
-                    showGradient: true,
-                    valueRange: 0...1
-                )
-
-                ProgressPill(value: progress, tint: tint)
-                    .frame(height: 2)
-                    .opacity(0.7)
-            }
-            .frame(height: 16)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
-        .monitorCardSurface()
-    }
-}
-
 struct TemperatureSection: View {
     let metrics: TemperatureMetrics
     var cpuHistory: MetricHistory = MetricHistory()
@@ -276,7 +144,7 @@ struct TemperatureSection: View {
             sectionKey: .temperature,
             icon: "thermometer.medium",
             title: LocalizedString.monitor("temperature", lang: settings.language),
-            value: primaryTemperatureText,
+            value: metrics.primaryTemperatureText,
             healthColor: hasTemperature ? temperatureColor : nil
         ) {
             HStack(spacing: 6) {
@@ -284,7 +152,7 @@ struct TemperatureSection: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(temperatureColor)
 
-                Text(primaryTemperatureText)
+                Text(metrics.primaryTemperatureText)
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(temperatureColor)
                     .monospacedDigit()
@@ -372,16 +240,6 @@ struct TemperatureSection: View {
         .compactMap { $0 }
     }
 
-    private var primaryTemperature: Double? {
-        metrics.cpuTemperature
-            ?? metrics.gpuTemperature
-            ?? metrics.sensors.map(\.temperature).max()
-    }
-
-    private var primaryTemperatureText: String {
-        primaryTemperature.map { String(format: "%.1f°C", $0) } ?? "--"
-    }
-
     private var hasTemperature: Bool {
         !availableTemperatures.isEmpty
     }
@@ -466,3 +324,16 @@ struct ThermalGuide: View {
     }
 }
 
+
+extension TemperatureMetrics {
+    var primaryTemperature: Double? {
+        cpuTemperature
+            ?? gpuTemperature
+            ?? sensors.map(\.temperature).max()
+    }
+
+    var primaryTemperatureText: String {
+        primaryTemperature.map { String(format: "%.1f°C", $0) } ?? "--"
+    }
+
+}

@@ -73,19 +73,23 @@ enum AppTheme {
     }
 
     static func canvas(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.18) : Color.white.opacity(0.24)
+        scheme == .dark ? Color(red: 0.075, green: 0.092, blue: 0.128) : Color(red: 0.925, green: 0.940, blue: 0.969)
     }
 
     static func chromeSurface(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.075) : Color.white.opacity(0.62)
+        scheme == .dark ? Color(red: 0.103, green: 0.124, blue: 0.167) : Color(red: 0.960, green: 0.970, blue: 0.986)
     }
 
     static func surface(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.24) : Color.white.opacity(0.58)
+        scheme == .dark ? Color(red: 0.127, green: 0.151, blue: 0.196) : .white
     }
 
     static func elevatedSurface(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.07) : Color.white.opacity(0.78)
+        scheme == .dark ? Color(red: 0.157, green: 0.184, blue: 0.230) : Color(red: 0.972, green: 0.976, blue: 0.990)
+    }
+
+    static func selectionSurface(_ scheme: ColorScheme) -> Color {
+        accent.opacity(scheme == .dark ? 0.19 : 0.12)
     }
 
     static func stroke(_ scheme: ColorScheme) -> Color {
@@ -111,12 +115,13 @@ struct AppCardSurface: ViewModifier {
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
+                    .strokeBorder(AppTheme.stroke(colorScheme), lineWidth: 0.5)
+                    .allowsHitTesting(false)
             }
             .shadow(
                 color: showsShadow ? AppTheme.shadow(colorScheme) : .clear,
-                radius: showsShadow ? 8 : 0,
-                y: showsShadow ? 3 : 0
+                radius: showsShadow ? 4 : 0,
+                y: showsShadow ? 1 : 0
             )
     }
 }

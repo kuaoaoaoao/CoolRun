@@ -9,14 +9,16 @@ struct AppKitTextField: NSViewRepresentable {
     var isSecure: Bool = false
     var font: NSFont = .systemFont(ofSize: 12)
     var onSubmit: (() -> Void)?
+    var showsBezel = true
 
     func makeNSView(context: Context) -> NSTextField {
         let textField = NSTextField()
         textField.placeholderString = placeholder
         textField.font = font
-        textField.isBordered = true
-        textField.isBezeled = true
+        textField.isBordered = showsBezel
+        textField.isBezeled = showsBezel
         textField.bezelStyle = .roundedBezel
+        textField.drawsBackground = showsBezel
         textField.isEditable = true
         textField.isSelectable = true
         textField.delegate = context.coordinator
@@ -33,6 +35,9 @@ struct AppKitTextField: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSTextField, context: Context) {
+        if nsView.placeholderString != placeholder {
+            nsView.placeholderString = placeholder
+        }
         if nsView.stringValue != text {
             nsView.stringValue = text
         }

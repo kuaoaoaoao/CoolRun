@@ -34,9 +34,10 @@ final class LLMService {
     private(set) var lastError: String?
     private(set) var activeKind: LLMProviderKind?
 
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
-    private init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         loadConfiguration()
     }
 
@@ -132,13 +133,29 @@ final class LLMService {
     // MARK: - 连通性测试
 
     /// 用一条最小请求验证配置是否可用。走 AgentWire，与 Agent 实际调用同一套代码路径。
-    func testConnection() async -> Result<String, Error> {
-        guard let config = currentConfiguration() else {
-            return .failure(LLMError.noProviderConfigured)
+    func testConnection(kind: LLMProviderKind, apiKey: String, baseURL: String, model: String) async -> Result<String, Error> {
+        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let endpoint = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let modelName = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedEndpoint = endpoint.isEmpty ? kind.defaultBaseURL : endpoint
+        let lang = AppSettings.shared.language
+        if kind.requiresAPIKey && key.isEmpty {
+            return .failure(AgentError.missingCredentials(LocalizedString.l(
+                lang,
+                en: "Enter an API key for \(kind.displayName).",
+                zh: "请填写 \(kind.displayName) 的 API Key。",
+                ja: "\(kind.displayName) の API キーを入力してください。",
+                ko: "\(kind.displayName) API 키를 입력하세요."
+            )))
+        }
+        guard let url = URLComponents(string: resolvedEndpoint),
+              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme),
+              let host = url.host, !host.isEmpty else {
+            return .failure(AgentError.invalidEndpoint(resolvedEndpoint))
         }
 
         let wireProtocol: AgentWireProtocol
-        switch config.kind {
+        switch kind {
         case .openai: wireProtocol = .openAIChat
         case .anthropic: wireProtocol = .anthropicMessages
         case .ollama: wireProtocol = .ollama
@@ -146,10 +163,11 @@ final class LLMService {
 
         let runConfig = AgentRunConfig(
             protocolKind: wireProtocol,
-            apiKey: config.apiKey,
-            baseURL: config.baseURL,
-            model: config.model,
-            maxTokens: 64
+            apiKey: kind.requiresAPIKey ? key : "",
+            baseURL: resolvedEndpoint,
+            model: modelName.isEmpty ? kind.defaultModel : modelName,
+            maxTokens: 64,
+            lang: lang
         )
 
         let wire = AgentWireFactory.make(wireProtocol)

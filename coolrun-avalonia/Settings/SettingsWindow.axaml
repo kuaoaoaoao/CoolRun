@@ -1,0 +1,119 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CoolRun.Settings.SettingsWindow"
+        Title="设置"
+        Width="520" Height="620"
+        MinWidth="440" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource PanelBackgroundBrush}">
+
+  <Grid RowDefinitions="Auto,*,Auto">
+
+    <TextBlock Grid.Row="0" Text="设置" FontSize="17" FontWeight="Bold"
+               Foreground="{StaticResource TextPrimaryBrush}" Margin="18,16,18,10" />
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="18,0,18,12" Spacing="10">
+
+        <!-- 通用 -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="通用" Classes="sectionTitle" Margin="0" />
+            <CheckBox x:Name="LaunchAtLoginBox" Content="开机自动启动" FontSize="12.5"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      IsCheckedChanged="OnLaunchAtLoginChanged" />
+            <CheckBox x:Name="HideOnBlurBox" Content="点击面板外部时自动收起" FontSize="12.5"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      IsCheckedChanged="OnHideOnBlurChanged" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="语言" Classes="label" VerticalAlignment="Center" Width="70" />
+              <ComboBox x:Name="LanguageCombo" Width="150" FontSize="12">
+                <ComboBoxItem Content="跟随系统" Tag="auto" />
+                <ComboBoxItem Content="中文" Tag="zh" />
+                <ComboBoxItem Content="English" Tag="en" />
+              </ComboBox>
+              <TextBlock x:Name="LanguageHint" Classes="hint" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- 刷新 -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="刷新间隔" Classes="sectionTitle" Margin="0" />
+            <Grid ColumnDefinitions="110,*,44">
+              <TextBlock Grid.Column="0" Text="系统监控" Classes="label" VerticalAlignment="Center" />
+              <Slider Grid.Column="1" x:Name="MonitorIntervalSlider" Minimum="1" Maximum="15"
+                      TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="MonitorIntervalText" Classes="sub"
+                         TextAlignment="Right" VerticalAlignment="Center" Margin="0" />
+            </Grid>
+            <Grid ColumnDefinitions="110,*,44">
+              <TextBlock Grid.Column="0" Text="金价" Classes="label" VerticalAlignment="Center" />
+              <Slider Grid.Column="1" x:Name="GoldIntervalSlider" Minimum="30" Maximum="600"
+                      TickFrequency="30" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="GoldIntervalText" Classes="sub"
+                         TextAlignment="Right" VerticalAlignment="Center" Margin="0" />
+            </Grid>
+            <TextBlock Classes="hint" Text="面板收起时不采样，切到哪个模块才刷哪个。" />
+          </StackPanel>
+        </Border>
+
+        <!-- 托盘与剪贴板 -->
+        <Border Classes="card">
+          <StackPanel Spacing="8">
+            <TextBlock Text="托盘与剪贴板" Classes="sectionTitle" Margin="0" />
+            <CheckBox x:Name="TrayGoldBox" Content="托盘悬停显示实时金价" FontSize="12.5"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      IsCheckedChanged="OnTrayGoldChanged" />
+            <CheckBox x:Name="ClipboardCaptureBox" Content="记录剪贴板历史" FontSize="12.5"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      IsCheckedChanged="OnClipboardCaptureChanged" />
+            <Grid ColumnDefinitions="110,*,44">
+              <TextBlock Grid.Column="0" Text="历史上限" Classes="label" VerticalAlignment="Center" />
+              <Slider Grid.Column="1" x:Name="ClipboardLimitSlider" Minimum="50" Maximum="1000"
+                      TickFrequency="50" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" x:Name="ClipboardLimitText" Classes="sub"
+                         TextAlignment="Right" VerticalAlignment="Center" Margin="0" />
+            </Grid>
+            <TextBlock Classes="hint" Text="剪贴板只存在本机，不上传。置顶的条目不参与淘汰。" />
+          </StackPanel>
+        </Border>
+
+        <!-- 模块 -->
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="显示的模块" Classes="sectionTitle" Margin="0" />
+            <StackPanel x:Name="ModuleChecks" Spacing="4" />
+            <TextBlock Classes="hint" Text="至少保留一个模块。改动下次打开面板生效。" />
+          </StackPanel>
+        </Border>
+
+        <!-- 关于与更新 -->
+        <Border Classes="card">
+          <StackPanel Spacing="6">
+            <TextBlock Text="关于" Classes="sectionTitle" Margin="0" />
+            <TextBlock x:Name="VersionText" Classes="sub" Margin="0" />
+            <TextBlock x:Name="DataPathText" Classes="hint" TextWrapping="Wrap" />
+
+            <TextBlock Classes="hint" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Text="更新源：填一个返回 {&quot;version&quot;,&quot;url&quot;} 的 JSON 地址。留空就不检查更新。" />
+            <TextBox x:Name="UpdateFeedBox" TextChanged="OnUpdateFeedChanged" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button x:Name="CheckUpdateButton" Content="检查更新" Classes="segment"
+                      Padding="12,4" Click="OnCheckUpdateClicked" />
+              <TextBlock x:Name="UpdateStatusText" Classes="hint" VerticalAlignment="Center"
+                         TextWrapping="Wrap" MaxWidth="320" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"
+                Spacing="8" Margin="18,8,18,16">
+      <Button Content="关闭" Classes="segment" Padding="16,5" Click="OnCloseClicked" />
+    </StackPanel>
+  </Grid>
+</Window>

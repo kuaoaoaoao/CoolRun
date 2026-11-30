@@ -1,0 +1,152 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    配色对齐 macOS 版 Core/AppTheme.swift。
+    注意两套语义不能混用：
+      · 行情涨跌 = 中国市场惯例（涨红、跌绿）
+      · 系统健康 = 绿好红坏
+    把「金价上涨」画成绿色是行情界面最忌讳的错误，所以这里分成两组 key。
+  -->
+
+  <Styles.Resources>
+    <!-- 基础色 -->
+    <Color x:Key="AccentColor">#4F8EF7</Color>
+    <Color x:Key="GoldColor">#DB942E</Color>
+    <Color x:Key="HealthyColor">#33C766</Color>
+    <Color x:Key="WarningColor">#F2A626</Color>
+    <Color x:Key="CriticalColor">#F24D4D</Color>
+
+    <!-- 行情涨跌（涨红跌绿） -->
+    <Color x:Key="MarketUpColor">#F25252</Color>
+    <Color x:Key="MarketDownColor">#2EC26B</Color>
+    <Color x:Key="MarketFlatColor">#8C8F99</Color>
+
+    <!-- 文本与表面 -->
+    <Color x:Key="TextPrimaryColor">#E8EAF0</Color>
+    <Color x:Key="TextSecondaryColor">#A6ABBB</Color>
+    <Color x:Key="TextTertiaryColor">#6E7383</Color>
+    <Color x:Key="PanelBackgroundColor">#F5181A20</Color>
+    <Color x:Key="CardBackgroundColor">#0FFFFFFF</Color>
+    <Color x:Key="CardBorderColor">#14FFFFFF</Color>
+    <Color x:Key="SeparatorColor">#12FFFFFF</Color>
+    <Color x:Key="MeterTrackColor">#14FFFFFF</Color>
+
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="GoldBrush" Color="{StaticResource GoldColor}" />
+    <SolidColorBrush x:Key="HealthyBrush" Color="{StaticResource HealthyColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="CriticalBrush" Color="{StaticResource CriticalColor}" />
+
+    <SolidColorBrush x:Key="MarketUpBrush" Color="{StaticResource MarketUpColor}" />
+    <SolidColorBrush x:Key="MarketDownBrush" Color="{StaticResource MarketDownColor}" />
+    <SolidColorBrush x:Key="MarketFlatBrush" Color="{StaticResource MarketFlatColor}" />
+
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextTertiaryBrush" Color="{StaticResource TextTertiaryColor}" />
+    <SolidColorBrush x:Key="PanelBackgroundBrush" Color="{StaticResource PanelBackgroundColor}" />
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource CardBackgroundColor}" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource CardBorderColor}" />
+    <SolidColorBrush x:Key="SeparatorBrush" Color="{StaticResource SeparatorColor}" />
+    <SolidColorBrush x:Key="MeterTrackBrush" Color="{StaticResource MeterTrackColor}" />
+  </Styles.Resources>
+
+  <!-- 卡片：所有模块的基本容器 -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource CardBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="12,10" />
+  </Style>
+
+  <!-- 可点击卡片（笔记条目、剪贴板条目） -->
+  <Style Selector="Border.card.interactive">
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.card.interactive:pointerover">
+    <Setter Property="Background" Value="#1AFFFFFF" />
+  </Style>
+
+  <!-- 左侧导航按钮 -->
+  <Style Selector="Button.rail">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Width" Value="34" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.rail:pointerover">
+    <Setter Property="Background" Value="#14FFFFFF" />
+  </Style>
+  <Style Selector="Button.rail.active">
+    <Setter Property="Background" Value="#334F8EF7" />
+  </Style>
+  <Style Selector="Button.rail TextBlock.glyph">
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Button.rail.active TextBlock.glyph">
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- 段内切换按钮（区间选择、分组过滤） -->
+  <Style Selector="Button.segment">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="0,4" />
+  </Style>
+  <Style Selector="Button.segment:pointerover">
+    <Setter Property="Background" Value="#10FFFFFF" />
+  </Style>
+  <Style Selector="Button.segment.active">
+    <Setter Property="Background" Value="#334F8EF7" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+  </Style>
+
+  <!-- 文本 -->
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBlock.value">
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.sub">
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Margin" Value="0,4,0,0" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="Foreground" Value="{StaticResource TextTertiaryBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+  <Style Selector="TextBlock.sectionTitle">
+    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+
+  <!-- 用量条 -->
+  <Style Selector="ProgressBar.meter">
+    <Setter Property="Height" Value="5" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Margin" Value="0,6,0,0" />
+    <Setter Property="Background" Value="{StaticResource MeterTrackBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+    <Setter Property="Maximum" Value="1" />
+  </Style>
+</Styles>

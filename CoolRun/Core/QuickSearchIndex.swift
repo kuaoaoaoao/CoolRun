@@ -89,20 +89,19 @@ struct QuickSearchItem: Identifiable, Equatable, Sendable {
 @MainActor
 enum QuickSearchIndex {
     /// 面板每次打开时重建。数据量在几百条这个量级，重建一次是微秒级的。
-    static func build(lang: AppLanguage) -> [QuickSearchItem] {
-        modules(lang: lang) + recipes() + notes() + clipboard() + tools(lang: lang)
+    static func build() -> [QuickSearchItem] {
+        modules() + recipes() + notes() + clipboard() + tools()
     }
 
-    private static func modules(lang: AppLanguage) -> [QuickSearchItem] {
+    private static func modules() -> [QuickSearchItem] {
         ViewMode.allCases.map { mode in
             QuickSearchItem(
                 id: "module.\(mode.rawValue)",
                 title: mode.displayName,
-                detail: LocalizedString.l(lang, en: "Open panel", zh: "打开面板", ja: "パネルを開く", ko: "패널 열기"),
+                detail: "",
                 symbol: mode.icon,
                 category: .module,
                 keywords: mode.rawValue,
-                hint: "⌘\(mode.keyboardShortcut.character)",
                 action: .openModule(mode)
             )
         }
@@ -154,16 +153,12 @@ enum QuickSearchIndex {
                 symbol: "doc.on.clipboard",
                 category: .clipboard,
                 keywords: preview,
-                hint: LocalizedString.l(
-                    AppSettings.shared.language,
-                    en: "copy", zh: "复制", ja: "コピー", ko: "복사"
-                ),
                 action: .copyText(entry.text)
             )
         }
     }
 
-    private static func tools(lang: AppLanguage) -> [QuickSearchItem] {
+    private static func tools() -> [QuickSearchItem] {
         ToolRegistry.shared.descriptors(upTo: .dangerous).map { descriptor in
             QuickSearchItem(
                 id: "tool.\(descriptor.name)",
@@ -172,7 +167,6 @@ enum QuickSearchIndex {
                 symbol: "wrench.and.screwdriver",
                 category: .tool,
                 keywords: descriptor.name,
-                hint: LocalizedString.l(lang, en: "run", zh: "运行", ja: "実行", ko: "실행"),
                 action: .runTool(descriptor.name)
             )
         }
@@ -187,15 +181,17 @@ extension QuickSearchIndex {
     nonisolated static func rank(
         _ items: [QuickSearchItem],
         query: String,
+        category: QuickSearchCategory? = nil,
         limit: Int = 40
     ) -> [QuickSearchItem] {
+        let candidates = category.map { category in items.filter { $0.category == category } } ?? items
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !needle.isEmpty else {
-            return Array(items.prefix(limit))
+            return Array(candidates.prefix(limit))
         }
 
         var scored: [(item: QuickSearchItem, score: Int)] = []
-        for item in items {
+        for item in candidates {
             let title = item.title.lowercased()
             let keywords = item.keywords.lowercased()
 

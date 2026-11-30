@@ -30,6 +30,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        NSApp.appearance = settings.appearance.nativeAppearance
 
         UNUserNotificationCenter.current().delegate = self
 
@@ -75,15 +76,18 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
                 onPinChange: { [weak self] pinned in
                     self?.setPopoverPinned(pinned)
                 },
-            onViewModeChange: { [weak self] mode, size in
-                self?.resizePopover(for: mode, measuredSize: size)
-            }
+                onOpenSettings: { [weak self] in
+                    self?.prepareAndTrackSettingsOpening()
+                },
+                onViewModeChange: { [weak self] mode, size in
+                    self?.resizePopover(for: mode, measuredSize: size)
+                }
             )
         )
 
         contextPopover.behavior = .transient
         contextPopover.animates = false
-        contextPopover.contentSize = NSSize(width: 216, height: 296)
+        contextPopover.contentSize = StatusContextMenuView.contentSize
         contextPopover.contentViewController = NSHostingController(
             rootView: StatusContextMenuView(
                 showToday: { [weak self] in
@@ -117,7 +121,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
                     self?.selectDisplayModeFromContextMenu(mode)
                 },
                 openSettings: { [weak self] in
-                    self?.openSettingsFromContextMenu()
+                    self?.prepareAndTrackSettingsOpening()
                 },
                 quit: {
                     NSApp.terminate(nil)
@@ -219,6 +223,12 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
 
     // 监听设置变化
     private func observeSettingsChanges() {
+        settings.$appearance
+            .dropFirst()
+            .removeDuplicates()
+            .sink { appearance in NSApp.appearance = appearance.nativeAppearance }
+            .store(in: &cancellables)
+
         settings.$menuBarDisplayMode
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -469,22 +479,19 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
         removeKeyboardShortcuts()
     }
 
-    private func openSettingsFromContextMenu() {
+    private func prepareAndTrackSettingsOpening() {
         prepareToOpenSettings()
         Analytics.capture(.settingsOpened)
     }
 
     // MARK: - 键盘快捷键
 
-    /// 注册面板显示期间的全局快捷键：Cmd+, 打开设置、Cmd+W 关闭面板。
+    /// 面板打开时处理 Cmd+W。Cmd+, 由面板的设置按钮处理。
     private func installKeyboardShortcuts() {
         removeKeyboardShortcuts()
         keyboardEventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.modifierFlags.contains(.command) else { return event }
             switch event.charactersIgnoringModifiers {
-            case ",":
-                self?.prepareToOpenSettings()
-                return nil
             case "w", "W":
                 self?.closeMonitorPopover(unpin: true)
                 return nil
@@ -501,7 +508,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
         }
     }
 
-    // 课本管理面板 660x520，不能在 320pt 弹窗里用 sheet 弹出，改用独立窗口。
+    // 课本管理需要并排查看列表和详情，使用独立窗口。
     func openEnglishTextbookManagerWindow() {
         prepareToOpenSettings()
 
@@ -515,7 +522,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
         }))
         let window = NSWindow(contentViewController: hostingController)
         window.title = LocalizedString.english("textbook_management")
-        window.setContentSize(NSSize(width: 660, height: 520))
+        window.setContentSize(EnglishTextbookManagementView.contentSize)
         window.styleMask = [.titled, .closable, .miniaturizable]
         window.isReleasedWhenClosed = false
         window.center()
@@ -886,6 +893,8 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
 }
 
 private struct StatusContextMenuView: View {
+    static let contentSize = CGSize(width: 208, height: 280)
+
     let showToday: () -> Void
     let addCountdown: () -> Void
     let recordGoldTrade: () -> Void
@@ -919,7 +928,7 @@ private struct StatusContextMenuView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 12)
-            .frame(height: 32)
+            .frame(height: 29)
 
             Divider()
 
@@ -928,15 +937,18 @@ private struct StatusContextMenuView: View {
                 contextButton(LocalizedString.common("next", lang: settings.language), systemImage: "forward.end.fill", action: nextEnglishItem)
                 contextButton(LocalizedString.common("stop", lang: settings.language), systemImage: "stop.fill", action: stopEnglishPlayback)
             }
-            .frame(height: 32)
+            .frame(height: 29)
 
             Divider()
 
-            SettingsLink()
-                .simultaneousGesture(TapGesture().onEnded(openSettings))
-                .buttonStyle(.plain)
-                .padding(.horizontal, 12)
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            SettingsLink {
+                Label(LocalizedString.common("settings", lang: settings.language), systemImage: "gearshape")
+                    .frame(maxWidth: .infinity, minHeight: 29, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .simultaneousGesture(TapGesture().onEnded(openSettings))
+            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
 
             Divider()
 
@@ -946,10 +958,10 @@ private struct StatusContextMenuView: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 12)
-            .frame(height: 32)
+            .frame(height: 29)
         }
         .padding(.vertical, 4)
-        .frame(width: 216)
+        .frame(width: Self.contentSize.width)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 

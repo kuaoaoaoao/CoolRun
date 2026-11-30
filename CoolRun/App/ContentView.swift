@@ -63,11 +63,10 @@ enum ViewMode: String, CaseIterable, Sendable {
 
     /// 所有模块共用的面板宽度（不含外边距）。
     /// 宽度在全模块间保持一致，切换标签时窗口不会左右跳动。
-    static let panelContentWidth: CGFloat = 384
+    static let panelContentWidth: CGFloat = 344
 
-    /// 所有模块共用的面板高度（不含外边距）。
-    /// 高度固定后切换模块窗口尺寸完全不变；内容超出的模块在内部滚动。
-    static let panelContentHeight: CGFloat = 600
+    /// 面板的默认高度与自适应模块的高度上限（不含外边距）。
+    static let panelContentHeight: CGFloat = 520
 
     /// 各模块在菜单栏面板中的内容尺寸（不含外边距）。
     var panelContentSize: CGSize {
@@ -83,8 +82,7 @@ enum ViewMode: String, CaseIterable, Sendable {
     }
 
     /// 默认在导航栏显示的模块，其余模块需在设置中手动开启。
-    /// AI 助手是核心卖点，默认可见；否则新用户根本发现不了它。
-    static let defaultVisible: Set<ViewMode> = [.monitor, .gold, .calendar, .clipboard, .aiAssistant]
+    static let defaultVisible: Set<ViewMode> = [.monitor, .gold, .notes, .clipboard]
 
     /// 可见模块集合的结构版本。**新增模块时 +1**，并在 `modulesAdded(after:)` 里登记。
     /// 老用户机器上已存过 `visible_tabs`，不做迁移的话新模块永远不会出现。
@@ -147,20 +145,7 @@ struct ContentView: View {
             .transition(.opacity.combined(with: .scale(scale: 0.985)))
         }
         .padding(8)
-        .background {
-            ZStack {
-                VisualEffectBlur(material: colorScheme == .dark ? .hudWindow : .menu, blendingMode: .behindWindow)
-                AppTheme.canvas(colorScheme)
-                LinearGradient(
-                    colors: [
-                        AppTheme.accent.opacity(colorScheme == .dark ? 0.08 : 0.055),
-                        Color.clear
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .center
-                )
-            }
-        }
+        .background(AppTheme.canvas(colorScheme))
         .onAppear { viewModel.start() }
         .onReceive(router.$request.compactMap { $0 }) { request in
             viewMode = request.mode
@@ -168,6 +153,7 @@ struct ContentView: View {
         .onDisappear { viewModel.stop() }
         .onChange(of: viewMode) { _, newValue in
             AppSettings.shared.lastViewModeRaw = newValue.rawValue
+            Analytics.capture(.viewTabSwitched, properties: ["tab": newValue.rawValue])
             // 切换模块后滚动视图会重建，重新应用浮层细滚动条
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 NotificationCenter.default.post(name: .coolRunRefreshScrollerStyle, object: nil)
@@ -200,7 +186,6 @@ struct ModuleNavigationRail<Trailing: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var settings = AppSettings.shared
-    @Namespace private var selectionAnimation
     @State private var hoveredMode: ViewMode?
     var todayAttention: TodaySeverity?
 
@@ -214,98 +199,139 @@ struct ModuleNavigationRail<Trailing: View>: View {
         self.trailing = trailing()
     }
 
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            navigationContent(showsSelectionTitle: true)
-                .fixedSize(horizontal: true, vertical: false)
-
-            navigationContent(showsSelectionTitle: false)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(4)
-        .background {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(AppTheme.chromeSurface(colorScheme))
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
-        }
-        .shadow(color: AppTheme.shadow(colorScheme), radius: 8, y: 3)
-        .animation(.easeOut(duration: 0.12), value: hoveredMode)
+    private var hiddenModes: [ViewMode] {
+        ViewMode.allCases.filter { !settings.isTabVisible($0) }
     }
 
-    private func navigationContent(showsSelectionTitle: Bool) -> some View {
-        // 间距 3 → 2、单格 24×32 → 28×34：总宽只多 4pt，但每个图标的
-        // 命中区域大了约三成，菜单栏里手指/触控板都好点。
-        HStack(spacing: 2) {
-            ForEach(settings.visibleViewModes, id: \.self) { mode in
-                Button {
-                    guard selection != mode else { return }
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.22, extraBounce: 0.02)) {
-                        selection = mode
-                    }
-                    Analytics.capture(.viewTabSwitched, properties: [
-                        "tab": mode.rawValue,
-                    ])
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: mode.icon)
-                            .font(.system(size: 11, weight: .semibold))
-                            .overlay(alignment: .topTrailing) {
-                                if mode == .today, let todayAttention, todayAttention >= .warning {
-                                    Circle()
-                                        .fill(todayAttention.color)
-                                        .frame(width: 5, height: 5)
-                                        .offset(x: 3, y: -3)
-                                }
-                            }
+    private var moreModulesTitle: String {
+        LocalizedString.l(settings.language, en: "More modules", zh: "更多模块", ja: "その他のモジュール", ko: "더 많은 모듈")
+    }
 
-                        if selection == mode, showsSelectionTitle {
-                            Text(mode.displayName)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                                .transition(.opacity.combined(with: .move(edge: .leading)))
-                        }
-                    }
-                    .frame(
-                        minWidth: selection == mode ? (showsSelectionTitle ? 32 : 28) : 28,
-                        minHeight: 34
-                    )
-                    .padding(.horizontal, selection == mode ? (showsSelectionTitle ? 5 : 2) : 0)
-                    .foregroundStyle(selection == mode ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
-                    .background {
-                        if selection == mode {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.20 : 0.13))
-                                .matchedGeometryEffect(
-                                    id: showsSelectionTitle ? "selected-module-titled" : "selected-module-compact",
-                                    in: selectionAnimation
-                                )
-                        } else if hoveredMode == mode {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(AppTheme.accent.opacity(0.07))
-                        }
-                    }
-                    .rowHitTarget()
-                }
-                .buttonStyle(PressableButtonStyle(scale: 0.9, reduceMotion: reduceMotion))
-                .keyboardShortcut(mode.keyboardShortcut, modifiers: .command)
-                .help(mode.displayName)
-                .accessibilityLabel(mode.displayName)
-                .accessibilityAddTraits(selection == mode ? .isSelected : [])
-                .onHover { isHovering in
-                    if isHovering {
-                        hoveredMode = mode
-                    } else if hoveredMode == mode {
-                        hoveredMode = nil
-                    }
-                }
+    var body: some View {
+        HStack(spacing: 3) {
+            ViewThatFits(in: .horizontal) {
+                moduleTabs(showIcons: true)
+                    .fixedSize(horizontal: true, vertical: false)
+                moduleTabs(showIcons: false, showSelectionIcon: true)
+                    .fixedSize(horizontal: true, vertical: false)
+                moduleTabs(showIcons: false)
+                    .fixedSize(horizontal: true, vertical: false)
+                scrollingTabs
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if !hiddenModes.isEmpty {
+                moreModulesMenu
             }
 
-            Spacer(minLength: 2)
             trailing
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.vertical, 3)
+        .padding(.horizontal, 3)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hoveredMode)
+    }
+
+    private var scrollingTabs: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                moduleTabs(showIcons: false)
+            }
+            .frame(height: 29)
+            .onChange(of: selection, initial: true) { _, mode in
+                proxy.scrollTo(mode)
+            }
+        }
+    }
+
+    private func moduleTabs(showIcons: Bool, showSelectionIcon: Bool = false) -> some View {
+        HStack(spacing: 2) {
+            ForEach(settings.visibleViewModes, id: \.self) { mode in
+                moduleButton(mode, showIcon: showIcons || (showSelectionIcon && mode == selection))
+                    .id(mode)
+            }
+        }
+    }
+
+    private func moduleButton(_ mode: ViewMode, showIcon: Bool) -> some View {
+        let isSelected = selection == mode
+        let shortcut = "⌘\(mode.keyboardShortcut.character)"
+        return Button {
+            select(mode)
+        } label: {
+            HStack(spacing: 3) {
+                if showIcon {
+                    Image(systemName: mode.icon)
+                        .font(.system(size: 11, weight: .semibold))
+                }
+
+                Text(mode.displayName)
+                    .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.9)
+            }
+            .overlay(alignment: .topTrailing) {
+                if mode == .today, let todayAttention, todayAttention >= .warning {
+                    Circle()
+                        .fill(todayAttention.color)
+                        .frame(width: 5, height: 5)
+                        .offset(x: 4, y: -2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
+            .padding(.horizontal, showIcon ? 4 : 2)
+            .frame(minWidth: showIcon ? 44 : 30, minHeight: 29)
+            .background {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(isSelected ? AppTheme.selectionSurface(colorScheme) : AppTheme.accent.opacity(hoveredMode == mode ? 0.07 : 0))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableButtonStyle(scale: 0.96, reduceMotion: reduceMotion))
+        .keyboardShortcut(mode.keyboardShortcut, modifiers: .command)
+        .help("\(mode.displayName) (\(shortcut))")
+        .accessibilityLabel(mode.displayName)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .onHover { isHovering in
+            if isHovering {
+                hoveredMode = mode
+            } else if hoveredMode == mode {
+                hoveredMode = nil
+            }
+        }
+    }
+
+    private var moreModulesMenu: some View {
+        let isSelected = !settings.isTabVisible(selection)
+        return Menu {
+            ForEach(hiddenModes, id: \.self) { mode in
+                Button {
+                    select(mode)
+                } label: {
+                    Label(mode.displayName, systemImage: selection == mode ? "checkmark" : mode.icon)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(isSelected ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
+                .hitTarget(width: 27, height: 30)
+                .background(isSelected ? AppTheme.selectionSurface(colorScheme) : .clear, in: RoundedRectangle(cornerRadius: 7))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .menuOrder(.fixed)
+        .fixedSize()
+        .help(moreModulesTitle)
+        .accessibilityLabel(moreModulesTitle)
+        .accessibilityValue(isSelected ? selection.displayName : "")
+    }
+
+    private func select(_ mode: ViewMode) {
+        guard selection != mode else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            selection = mode
         }
     }
 }
@@ -320,6 +346,6 @@ extension ModuleNavigationRail where Trailing == EmptyView {
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()
-            .frame(width: 220, height: 360)
+            .frame(width: ViewMode.monitor.panelSize.width, height: 360)
     }
 }

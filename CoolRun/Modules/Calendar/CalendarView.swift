@@ -4,6 +4,8 @@ import Combine
 // MARK: - 日历视图
 
 struct CalendarView: View {
+    var onContentHeightChange: ((CGFloat) -> Void)? = nil
+
     @State private var selectedDate = Date()
     @State private var currentMonth = Date()
     @State private var showBirthdayList = false
@@ -27,28 +29,31 @@ struct CalendarView: View {
     private let holidayService = HolidayService.shared
 
     var body: some View {
-        VStack(spacing: 0) {
-            // 顶部日期信息
-            dateHeaderView
-            Separator()
+        ScrollView {
+            VStack(spacing: 0) {
+                dateHeaderView
+                Separator()
 
-            // 星期头
-            weekdayHeaderView
-                .padding(.top, 6)
+                weekdayHeaderView
+                    .padding(.top, 6)
 
-            // 日历网格
-            calendarGridView
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                calendarGridView
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
 
-            Separator()
-
-            // 选中日期详情
-            selectedDateDetailView
+                Separator()
+                selectedDateDetailView
+            }
+            .padding(.vertical, 6)
+            .appCardSurface(cornerRadius: 12)
+            .padding(1)
+            .onGeometryChange(for: CGFloat.self) { geometry in
+                ceil(geometry.size.height)
+            } action: { height in
+                onContentHeightChange?(height)
+            }
         }
-        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .appCardSurface(cornerRadius: 12)
         .sheet(isPresented: $showBirthdayList) {
             BirthdayListView()
         }
@@ -79,75 +84,62 @@ struct CalendarView: View {
     // MARK: - 顶部日期信息
 
     private var dateHeaderView: some View {
-        HStack {
-            // 上一月
-            Button(action: { changeMonth(by: -1) }) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(previousMonthLabel)
-
-            Spacer()
-
-            // 当前年月 - 可点击选择
-            Button(action: { showYearMonthPicker = true }) {
-                VStack(spacing: 2) {
-                    HStack(spacing: 4) {
+        HStack(spacing: 8) {
+            Button {
+                showYearMonthPicker = true
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 5) {
                         Text(monthYearText)
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(size: 16, weight: .semibold))
+                            .monospacedDigit()
                             .foregroundStyle(AppTheme.textPrimary(colorScheme))
-
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 8, weight: .bold))
+                            .font(.system(size: 8, weight: .semibold))
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
                     }
-
-                    // 农历信息
                     if let lunarInfo = lunarMonthText {
                         Text(lunarInfo)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: 11))
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
                     }
                 }
+                .lineLimit(1)
+                .frame(minHeight: 34)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(LocalizedString.calendar("select_year_month_help"))
 
-            Spacer()
+            Spacer(minLength: 4)
 
-            // 生日管理按钮
-            Button(action: { showBirthdayList = true }) {
-                Image(systemName: "gift")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(AppTheme.warning)
+            HStack(spacing: 2) {
+                headerButton("chevron.left", title: previousMonthLabel) { changeMonth(by: -1) }
+                headerButton("chevron.right", title: nextMonthLabel) { changeMonth(by: 1) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(LocalizedString.calendar("birthday_manage"))
-            .help(LocalizedString.calendar("birthday_manage"))
 
-            // 倒数日管理按钮
-            Button(action: { showCountdownList = true }) {
-                Image(systemName: "hourglass")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(AppTheme.healthy)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(LocalizedString.countdown("manage"))
-            .help(LocalizedString.countdown("manage"))
+            Divider().frame(height: 19)
 
-            // 下一月
-            Button(action: { changeMonth(by: 1) }) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+            HStack(spacing: 2) {
+                headerButton("gift", title: LocalizedString.calendar("birthday_manage")) { showBirthdayList = true }
+                headerButton("hourglass", title: LocalizedString.countdown("manage")) { showCountdownList = true }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(nextMonthLabel)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+
+    private func headerButton(_ symbol: String, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .hitTarget(width: 28, height: 28)
+                .background(AppTheme.elevatedSurface(colorScheme), in: RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .help(title)
     }
 
     // MARK: - 星期头
@@ -278,7 +270,7 @@ struct CalendarView: View {
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(AppTheme.accent.opacity(0.18))
+                        .fill(AppTheme.selectionSurface(colorScheme))
                 } else if isToday {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                         .stroke(AppTheme.accent.opacity(0.55), lineWidth: 1)

@@ -17,6 +17,14 @@ class AppSettings: ObservableObject {
         }
     }
 
+    @Published var appearance: AppAppearance {
+        didSet { userDefaults.set(appearance.rawValue, forKey: "app_appearance") }
+    }
+
+    @Published var monitorLayout: MonitorLayout {
+        didSet { userDefaults.set(monitorLayout.rawValue, forKey: "monitor_layout") }
+    }
+
     // 监控模块开关
     @Published var showCPU: Bool {
         didSet { userDefaults.set(showCPU, forKey: "monitor_cpu") }
@@ -105,6 +113,10 @@ class AppSettings: ObservableObject {
             userDefaults.set(analyticsEnabled, forKey: "analytics_enabled")
             Analytics.setEnabled(analyticsEnabled)
         }
+    }
+
+    var hasAnalyticsPreference: Bool {
+        userDefaults.object(forKey: "analytics_enabled") != nil
     }
 
     // 菜单栏显示模式
@@ -233,6 +245,8 @@ class AppSettings: ObservableObject {
         // 从 UserDefaults 加载设置
         let langRaw = userDefaults.string(forKey: "app_language") ?? AppLanguage.chinese.rawValue
         self.language = AppLanguage(rawValue: langRaw) ?? .chinese
+        self.appearance = AppAppearance(rawValue: userDefaults.string(forKey: "app_appearance") ?? "") ?? .system
+        self.monitorLayout = MonitorLayout(rawValue: userDefaults.string(forKey: "monitor_layout") ?? "") ?? .classic
 
         self.showCPU = userDefaults.object(forKey: "monitor_cpu") as? Bool ?? true
         self.showMemory = userDefaults.object(forKey: "monitor_memory") as? Bool ?? true
