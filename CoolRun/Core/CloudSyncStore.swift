@@ -34,6 +34,7 @@ final class CloudSyncStore: ObservableObject {
     private let localDefaults = UserDefaults.standard
     private var observer: NSObjectProtocol?
     private var started = false
+    private var syncTask: Task<Void, Never>?
 
     /// 供应用视图直接观察的镜像值（避免各端都去读 UserDefaults）。
     @Published private(set) var values: [String: String] = [:]
@@ -71,7 +72,17 @@ final class CloudSyncStore: ObservableObject {
         values[key.rawValue] = value
         localDefaults.set(value, forKey: key.rawValue)
         kvStore.set(value, forKey: key.rawValue)
-        kvStore.synchronize()
+        scheduleSync()
+    }
+
+    /// 连续输入（如金价持仓的每个按键）只做一次同步，避免每字符一次阻塞式 XPC。
+    private func scheduleSync() {
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.kvStore.synchronize()
+        }
     }
 
     /// 便捷方法：推送黄金持仓。

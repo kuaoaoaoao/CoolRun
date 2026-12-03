@@ -25,6 +25,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
     private var activeAnimationFramesPerSecond: Double?
     private var rotationUsesSecondary = false
     private var lastMenuBarRotationAt = Date()
+    private var lastStatusTitleMeasurement: (title: String, imageWidth: CGFloat, mode: MenuBarDisplayMode, length: CGFloat)?
     /// 面板显示期间的事件监听器，用于捕获 Cmd+, / Cmd+W 等全局快捷键。
     private var keyboardEventMonitor: Any?
 
@@ -677,21 +678,21 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
         }
     }
 
-    // 菜单栏日期文本
-    private var menuBarDateText: String {
-        let formatter = DateFormatter()
-        formatter.locale = settings.language.locale
-        switch settings.language {
-        case .chinese:
-            formatter.dateFormat = "M/d E"
-        case .japanese:
-            formatter.dateFormat = "M/d E"
-        case .korean:
-            formatter.dateFormat = "M/d E"
-        case .english:
-            formatter.dateFormat = "MMM d E"
+    // 菜单栏日期文本。格式化器按语言缓存——refreshIcon 每秒最多调 8 次，
+    // 每次都新建 DateFormatter 会持续产生不必要的分配。
+    private static let menuBarDateFormatters: [AppLanguage: DateFormatter] = {
+        var formatters: [AppLanguage: DateFormatter] = [:]
+        for language in AppLanguage.allCases {
+            let formatter = DateFormatter()
+            formatter.locale = language.locale
+            formatter.dateFormat = language == .english ? "MMM d E" : "M/d E"
+            formatters[language] = formatter
         }
-        return formatter.string(from: Date())
+        return formatters
+    }()
+
+    private var menuBarDateText: String {
+        Self.menuBarDateFormatters[settings.language]?.string(from: Date()) ?? ""
     }
 
     private func percentageText(_ value: Double) -> String {
@@ -743,13 +744,23 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
             secondary: settings.menuBarSecondaryDisplayMode,
             rotationUsesSecondary: rotationUsesSecondary
         )
-        let titleWidth = displayTitle.size(withAttributes: [.font: button.font ?? Self.statusTitleFont]).width
         let imageWidth = button.image.map { $0.size.width + 3 } ?? 0
+        let titleWidth: CGFloat
+        if let cached = lastStatusTitleMeasurement,
+           cached.title == displayTitle,
+           cached.imageWidth == imageWidth,
+           cached.mode == mode {
+            statusItem?.length = cached.length
+            return
+        } else {
+            titleWidth = displayTitle.size(withAttributes: [.font: button.font ?? Self.statusTitleFont]).width
+        }
         let measuredLength = ceil(titleWidth + imageWidth + 10)
         let length = min(
             max(measuredLength, minimumStatusItemLength(for: mode)),
             maximumStatusItemLength(for: mode)
         )
+        lastStatusTitleMeasurement = (displayTitle, imageWidth, mode, length)
         statusItem?.length = length
     }
 

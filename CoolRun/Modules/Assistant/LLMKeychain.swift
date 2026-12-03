@@ -69,15 +69,15 @@ enum LLMProviderKind: String, CaseIterable, Identifiable, Sendable {
 /// 密码 —— 每装一次新版就弹一次，太烦。改成加密文件后不再有任何弹窗。
 enum LLMKeychain {
     @discardableResult
-    static func save(_ value: String, account: String) -> Bool {
+    nonisolated static func save(_ value: String, account: String) -> Bool {
         SecretStore.save(value, account: account)
     }
 
-    static func load(account: String) -> String? {
+    nonisolated static func load(account: String) -> String? {
         SecretStore.load(account)
     }
 
-    static func delete(account: String) {
+    nonisolated static func delete(account: String) {
         SecretStore.delete(account)
     }
 }

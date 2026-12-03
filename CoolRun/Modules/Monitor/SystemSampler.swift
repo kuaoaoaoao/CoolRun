@@ -15,6 +15,10 @@ final class SystemSampler {
     private let smcReader = SMCReader()
     #if os(macOS)
     private let processSampler = ProcessSampler()
+    /// 健康度要读整份 AppleSmartBattery 属性字典，但循环次数、设计容量这些
+    /// 分钟级才变，没必要跟着 2 秒的菜单栏轮询重复查。
+    private var batteryHealthCache: (at: Date, health: BatteryHealthMetrics?)?
+    private static let batteryHealthRefreshInterval: TimeInterval = 30
     #endif
 
     /// - Parameters:
@@ -194,7 +198,7 @@ final class SystemSampler {
             metrics.state = .unplugged
         }
 
-        metrics.health = sampleBatteryHealth()
+        metrics.health = batteryHealth()
         #elseif canImport(UIKit)
         UIDevice.current.isBatteryMonitoringEnabled = true
         let level = UIDevice.current.batteryLevel
@@ -222,6 +226,17 @@ final class SystemSampler {
     }
 
     #if os(macOS)
+    private func batteryHealth() -> BatteryHealthMetrics? {
+        let now = Date()
+        if let cache = batteryHealthCache,
+           now.timeIntervalSince(cache.at) < Self.batteryHealthRefreshInterval {
+            return cache.health
+        }
+        let health = sampleBatteryHealth()
+        batteryHealthCache = (now, health)
+        return health
+    }
+
     // 从 IORegistry 的 AppleSmartBattery 读取健康度、循环、温度与实时功率（只读，无需权限）
     private func sampleBatteryHealth() -> BatteryHealthMetrics? {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
