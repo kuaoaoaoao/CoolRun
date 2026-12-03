@@ -47,9 +47,13 @@ struct RetryStrategy: Sendable {
     )
 
     func delay(for attempt: Int) -> Duration {
-        let raw = Double(baseDelay.components.seconds) * pow(multiplier, Double(attempt - 1))
-        let capped = min(raw, Double(maxDelay.components.seconds))
-        return .seconds(capped)
+        let raw = Self.seconds(of: baseDelay) * pow(multiplier, Double(max(attempt - 1, 0)))
+        return .seconds(min(raw, Self.seconds(of: maxDelay)))
+    }
+
+    private static func seconds(of duration: Duration) -> Double {
+        Double(duration.components.seconds)
+            + Double(duration.components.attoseconds) / 1_000_000_000_000_000_000
     }
 }
 
@@ -64,22 +68,26 @@ extension URLSession {
         var lastError: Error?
 
         for attempt in 0...strategy.maxRetries {
+            try Task.checkCancellation()
             do {
                 let (data, response) = try await self.data(for: request)
                 if let http = response as? HTTPURLResponse,
                    strategy.retryableStatusCodes.contains(http.statusCode) {
                     lastError = GoldPriceError.apiMessage("HTTP \(http.statusCode)")
                     if attempt < strategy.maxRetries {
-                        try? await Task.sleep(for: strategy.delay(for: attempt + 1))
+                        try await Task.sleep(for: strategy.delay(for: attempt + 1))
                         continue
                     }
                 }
                 return (data, response)
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
+                if Task.isCancelled { throw CancellationError() }
                 lastError = error
                 let shouldRetry = strategy.retryableErrors?(error) ?? Self.isRetryable(error)
                 if shouldRetry && attempt < strategy.maxRetries {
-                    try? await Task.sleep(for: strategy.delay(for: attempt + 1))
+                    try await Task.sleep(for: strategy.delay(for: attempt + 1))
                     continue
                 }
                 throw error
