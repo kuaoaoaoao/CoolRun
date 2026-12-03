@@ -125,6 +125,11 @@ def main() -> int:
                 used |= case_names(body_line)
             if len(used) < 2:
                 continue
+            # `switch` over a `Result` only ever has .success/.failure. Those
+            # names collide with ordinary status enums and produce false
+            # positives, so skip the 2-case Result shape.
+            if used == {"success", "failure"}:
+                continue
             # If the block is exhaustive for *some* enum declaration, the names
             # merely collide with another enum's cases (two different
             # healthy/warning/critical types, several nested `Status` enums…).
