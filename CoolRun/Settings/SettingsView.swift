@@ -51,6 +51,7 @@ struct SettingsView: View {
         }
         .frame(width: Self.contentSize.width, height: Self.contentSize.height)
         .background(AppTheme.canvas(colorScheme))
+        .navigationTitle(Text(verbatim: LocalizedString.settings("window_title", lang: settings.language)))
     }
 
     @ViewBuilder private var categoryContent: some View {

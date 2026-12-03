@@ -199,6 +199,32 @@ struct DataBackupCard: View {
 
 // MARK: - 更新检查卡片
 
+struct CheckForUpdatesButton: View {
+    let title: String
+    @State private var updateChecker = UpdateChecker.shared
+
+    var body: some View {
+        Button {
+            Task { await updateChecker.checkForUpdates(silent: false) }
+        } label: {
+            HStack(spacing: 5) {
+                if updateChecker.isChecking {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 14, height: 14)
+                        .accessibilityHidden(true)
+                }
+                Text(updateChecker.isChecking ? LocalizedString.settings("checking") : title)
+                    .lineLimit(1)
+            }
+            .font(.subheadline.weight(.medium))
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(AppTheme.accent)
+        .disabled(updateChecker.isChecking)
+    }
+}
+
 struct UpdateCheckCard: View {
     @State private var updateChecker = UpdateChecker.shared
     @Environment(\.colorScheme) private var colorScheme
@@ -242,35 +268,7 @@ struct UpdateCheckCard: View {
 
                     Spacer()
 
-                    Button {
-                        Task {
-                            await updateChecker.checkForUpdates(silent: false)
-                        }
-                    } label: {
-                        HStack(spacing: 5) {
-                            if updateChecker.isChecking {
-                                ProgressView()
-                                    .scaleEffect(0.7)
-                                    .frame(width: 14, height: 14)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.system(size: 12, weight: .medium))
-                            }
-                            Text(updateChecker.isChecking
-                                ? LocalizedString.settings("checking")
-                                : LocalizedString.settings("check_now"))
-                                .font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(updateChecker.isChecking ? Color.gray : Color.accentColor)
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(updateChecker.isChecking)
+                    CheckForUpdatesButton(title: LocalizedString.settings("check_now"))
                 }
                 .padding(12)
 
@@ -576,86 +574,52 @@ struct MenuBarDisplayRow: View {
 
 // MARK: - Components
 
-struct SettingsRow: View {
-    let icon: String
-    let label: String
-    let value: String
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 13))
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-
-            Text(label)
-                .foregroundStyle(.secondary)
-                .font(.subheadline)
-
-            Spacer()
-
-            Text(value)
-                .font(.subheadline)
-                .textSelection(.enabled)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-    }
-}
-
 struct LinkRow: View {
     let icon: String
     let label: String
     let url: URL
+    var detail: String? = nil
 
-    @Environment(\.openURL) private var openURL
     @State private var isHovering = false
 
     var body: some View {
-        Button {
-            openURL(url)
-        } label: {
+        Link(destination: url) {
             HStack(spacing: 10) {
                 Image(systemName: icon)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.accentColor)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(AppTheme.accent)
                     .frame(width: 20)
+                    .accessibilityHidden(true)
 
-                Text(label)
-                    .font(.subheadline)
-                    .foregroundStyle(.primary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
 
-                Spacer()
+                    if let detail {
+                        Text(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 6)
 
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 14)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, minHeight: 36)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 37, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(isHovering ? Color.accentColor.opacity(0.08) : Color.clear)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
-                isHovering = hovering
-            }
-        }
-        .cursor(.pointingHand)
-    }
-}
-
-// MARK: - Cursor Modifier
-
-private extension View {
-    func cursor(_ cursor: NSCursor) -> some View {
-        self.onHover { inside in
-            if inside {
-                cursor.push()
-            } else {
-                NSCursor.pop()
-            }
-        }
+        .background(isHovering ? AppTheme.accent.opacity(0.08) : .clear)
+        .onHover { isHovering = $0 }
     }
 }
 
@@ -667,6 +631,7 @@ enum AppLinks {
     static let privacy = URL(string: "https://github.com/kuaoaoaoao/CoolRun/blob/main/PRIVACY.md")!
     static let issues = URL(string: "https://github.com/kuaoaoaoao/CoolRun/issues/new/choose")!
     static let feedbackEmail = "feedback@coolrun.app"
+    static let feedback = URL(string: "mailto:\(feedbackEmail)")!
 }
 
 // MARK: - Preview
