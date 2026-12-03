@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.tsx",
-    "render": "remotion render src/index.tsx CoolRunPromo"
+    "render": "remotion render src/index.tsx CoolRunPromo",
+    "render:vertical": "remotion render src/index.tsx CoolRunPromoVertical"
   },
   "dependencies": {
     "@remotion/cli": "4.0.543",

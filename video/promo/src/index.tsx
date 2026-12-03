@@ -252,6 +252,180 @@ const CoolRunPromo = () => (
   </AbsoluteFill>
 );
 
+// MARK: - 竖屏（9:16）版本，用于小红书 / 抖音 / 视频号
+
+const VerticalHeading = ({ feature, title, subtitle }: { feature: string; title: string; subtitle: string }) => {
+  const frame = useCurrentFrame();
+  const enter = inAt(frame, 2, 22);
+  return (
+    <div style={{
+      position: "absolute", left: 90, top: 250, width: 900,
+      opacity: enter, transform: `translateY(${26 * (1 - enter)}px)`,
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28, color: gold, letterSpacing: 2 }}>
+        <span style={{ width: 34, height: 1, background: gold }} />{feature}
+      </div>
+      <div style={{
+        marginTop: 24, fontSize: 86, fontWeight: 650, lineHeight: 1.16,
+        letterSpacing: -3, whiteSpace: "pre-line",
+      }}>{title}</div>
+      <div style={{ marginTop: 22, fontSize: 34, lineHeight: 1.45, letterSpacing: 0.3, color: quiet }}>{subtitle}</div>
+    </div>
+  );
+};
+
+const VerticalBar = ({ goldPrice = false }: { goldPrice?: boolean }) => (
+  <div style={{
+    position: "absolute", left: 90, top: 684, width: 900, height: 58,
+    borderRadius: 14, border: "1px solid #fff9e235", background: "#dbe6d412",
+    display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 20px 0 24px",
+    boxSizing: "border-box", color: "#e2ece4", boxShadow: "0 12px 36px #06161130",
+  }}>
+    <span style={{ fontSize: 24, fontWeight: 550 }}>CoolRun</span>
+    <div style={{ display: "flex", gap: 12, alignItems: "center", fontVariantNumeric: "tabular-nums", fontSize: 24 }}>
+      <Img src={staticFile("icon.png")} style={{ width: 34, height: 34, borderRadius: 8 }} />
+      {goldPrice ? "¥913.24/g" : "菜单栏"}
+    </div>
+  </div>
+);
+
+const VerticalPanel = ({ file, style }: { file: string; style?: React.CSSProperties }) => (
+  <div style={{ position: "absolute", left: 90, top: 760, width: 900, ...style }}>
+    <div style={{
+      position: "absolute", width: 18, height: 18, left: "50%", marginLeft: -9, top: -9,
+      transform: "rotate(45deg)", borderRadius: 3, background: "#f2f2f6", border: "1px solid #d5e2d3a8",
+    }} />
+    <Img
+      src={staticFile(file)}
+      style={{
+        display: "block", width: "100%", height: "auto", position: "relative", borderRadius: 24,
+        border: "1px solid #eef5de62", boxShadow: "0 30px 90px #03120c99",
+      }}
+    />
+  </div>
+);
+
+const VerticalProductScene = ({ feature, title, subtitle, file, step, showQuote = false, expandMonitor = false }: {
+  feature: string; title: string; subtitle: string; file: string; step: number;
+  showQuote?: boolean; expandMonitor?: boolean;
+}) => {
+  const frame = useCurrentFrame();
+  const slide = inAt(frame, 1, 20);
+  const zoom = interpolate(frame, [0, 179], [1, 1.015], clamped);
+  const expansion = expandMonitor ? inAt(frame, 80, 9) : 0;
+  const noteAdded = step === 4 ? inAt(frame, 92, 12) : 0;
+  return (
+    <AbsoluteFill>
+      <Brand />
+      <VerticalHeading feature={feature} title={title} subtitle={subtitle} />
+      <div style={{ position: "absolute", inset: 0, opacity: slide, transform: `translateY(${40 * (1 - slide)}px)` }}>
+        <VerticalBar goldPrice={showQuote} />
+        <VerticalPanel file={file} style={{
+          opacity: 1 - Math.max(expansion, noteAdded), transformOrigin: "50% 30%", transform: `scale(${zoom})`,
+        }} />
+        {expandMonitor && <VerticalPanel file="monitor-detail.png" style={{ opacity: expansion }} />}
+        {step === 4 && <VerticalPanel file="notes-added.png" style={{ opacity: noteAdded }} />}
+      </div>
+      <SampleNote />
+      <div style={{ position: "absolute", right: 90, bottom: 62, display: "flex", gap: 9 }} aria-hidden>
+        {[1, 2, 3, 4].map((position) => (
+          <span key={position} style={{ width: position === step ? 30 : 12, height: 4, borderRadius: 2, background: position === step ? gold : "#c8cabc4f" }} />
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const VerticalOpening = () => {
+  const frame = useCurrentFrame();
+  const first = inAt(frame, 3, 18);
+  const second = inAt(frame, 14, 19);
+  const rise = inAt(frame, 22, 31);
+  return (
+    <AbsoluteFill>
+      <Brand />
+      <div style={{ position: "absolute", left: 90, top: 330, width: 900 }}>
+        <div style={{
+          color: light, opacity: first, transform: `translateY(${18 * (1 - first)}px)`,
+          fontSize: 100, lineHeight: 1.16, fontWeight: 650, letterSpacing: -4,
+        }}>看一眼，</div>
+        <div style={{
+          color: gold, opacity: second, transform: `translateY(${28 * (1 - second)}px)`,
+          fontSize: 100, lineHeight: 1.16, fontWeight: 650, letterSpacing: -4,
+        }}>继续做事。</div>
+        <div style={{ color: quiet, fontSize: 34, marginTop: 30, opacity: inAt(frame, 31, 24) }}>
+          把常用信息放在 Mac 菜单栏
+        </div>
+      </div>
+      <div style={{ position: "absolute", inset: 0, opacity: rise, transform: `translateY(${40 * (1 - rise)}px)` }}>
+        <VerticalBar goldPrice />
+        <VerticalPanel file="monitor.png" />
+      </div>
+      <SampleNote />
+    </AbsoluteFill>
+  );
+};
+
+const VerticalClosing = () => {
+  const frame = useCurrentFrame();
+  const enter = inAt(frame, 0, 31);
+  const reveal = inAt(frame, 27, 18);
+  return (
+    <AbsoluteFill style={{ alignItems: "center" }}>
+      <div style={{
+        position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 42%, #2e4f3b 0%, #122c23 46%, #071812 100%)",
+      }} />
+      <div style={{
+        position: "absolute", top: 520, display: "flex", alignItems: "center", flexDirection: "column",
+        opacity: enter, transform: `translateY(${25 * (1 - enter)}px)`,
+      }}>
+        <Img src={staticFile("icon.png")} style={{
+          width: 170, height: 170, borderRadius: 38, boxShadow: "0 14px 60px #d89c442b",
+        }} />
+        <div style={{ color: light, fontSize: 112, lineHeight: 1.06, fontWeight: 650, marginTop: 34, letterSpacing: -5 }}>CoolRun</div>
+        <div style={{ color: "#dfdfca", fontSize: 40, marginTop: 20 }}>轻量 macOS 菜单栏工具</div>
+        <div style={{
+          fontSize: 26, marginTop: 54, display: "flex", alignItems: "center", padding: "13px 23px",
+          borderRadius: 12, border: "1px solid #e9ca9055", background: "#dcb67512", color: gold,
+          opacity: reveal, fontWeight: 550,
+        }}>
+          github.com/kuaoaoaoao/CoolRun
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const CoolRunPromoVertical = () => (
+  <AbsoluteFill style={{ fontFamily: font, color: light }}>
+    <Atmosphere />
+    <Audio src={staticFile("music.m4a")} />
+    <Series>
+      <Series.Sequence durationInFrames={120} name="开场">
+        <VerticalOpening />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={180} name="系统监控">
+        <VerticalProductScene feature="系统监控" title={"CPU 和内存\n一眼看懂"} subtitle="点开一项，就能看趋势和详情。" file="monitor.png" step={1} expandMonitor />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={150} name="菜单栏金价">
+        <VerticalProductScene feature="菜单栏金价" title={"抬眼看报价\n点开看走势"} subtitle="价格、来源与更新时间都在手边。" file="gold.png" step={2} showQuote />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={150} name="剪贴板">
+        <VerticalProductScene feature="剪贴板" title={"刚复制的\n随手找回"} subtitle="搜索历史、置顶常用内容，再复制一次。" file="clipboard.png" step={3} />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={150} name="备忘录">
+        <VerticalProductScene feature="备忘录" title={"临时想到的\n马上记下"} subtitle="短记、分组、置顶，都在菜单栏。" file="notes.png" step={4} />
+      </Series.Sequence>
+      <Series.Sequence durationInFrames={150} name="项目主页">
+        <VerticalClosing />
+      </Series.Sequence>
+    </Series>
+  </AbsoluteFill>
+);
+
 registerRoot(() => (
-  <Composition id="CoolRunPromo" component={CoolRunPromo} durationInFrames={900} fps={30} width={1920} height={1080} />
+  <>
+    <Composition id="CoolRunPromo" component={CoolRunPromo} durationInFrames={900} fps={30} width={1920} height={1080} />
+    <Composition id="CoolRunPromoVertical" component={CoolRunPromoVertical} durationInFrames={900} fps={30} width={1080} height={1920} />
+  </>
 ));

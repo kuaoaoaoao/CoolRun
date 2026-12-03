@@ -10,9 +10,10 @@
 npm ci
 npm run studio
 npm run render -- out/CoolRun-promo.mp4 --codec=h264 --crf=18
+npm run render:vertical -- out/CoolRun-promo-vertical.mp4 --codec=h264 --crf=18
 ```
 
-当前成片为 1920 × 1080、30 fps、H.264 + AAC。镜头顺序和字幕在 `src/index.tsx`，截图和配乐在 `public/`。
+当前成片为 1920 × 1080、30 fps、H.264 + AAC；竖屏版为 1080 × 1920，用于小红书 / 抖音 / 视频号。镜头顺序和字幕在 `src/index.tsx`，截图和配乐在 `public/`。
 
 ## 更新素材
 
