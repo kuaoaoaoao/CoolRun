@@ -103,6 +103,68 @@ const ClickPulse = ({ at, x, y, linger = false }: { at: number; x: number; y: nu
   );
 };
 
+type Point = { x: number; y: number };
+
+const Cursor = ({ path, start, duration = 30 }: { path: Point[]; start: number; duration?: number }) => {
+  const frame = useCurrentFrame();
+  const t = interpolate(frame, [start, start + duration], [0, 1], { ...clamped, easing: ease });
+  const seg = t * (path.length - 1);
+  const index = Math.min(Math.floor(seg), path.length - 2);
+  const local = seg - index;
+  const x = path[index].x + (path[index + 1].x - path[index].x) * local;
+  const y = path[index].y + (path[index + 1].y - path[index].y) * local;
+  const opacity = Math.min(
+    interpolate(frame, [start, start + 6], [0, 1], clamped),
+    interpolate(frame, [start + duration + 6, start + duration + 16], [1, 0], clamped)
+  );
+  if (frame < start || opacity <= 0) return null;
+  return (
+    <svg width="32" height="36" viewBox="0 0 32 36" style={{
+      position: "absolute", left: x, top: y, opacity, pointerEvents: "none",
+      filter: "drop-shadow(0 2px 5px rgba(0,0,0,0.35))",
+    }}>
+      <path d="M4 2 L4 27 L10.8 21.2 L15.6 32 L20.2 29.9 L15.4 19.3 L23.8 19.3 Z"
+        fill="#ffffff" stroke="#1b1b1b" strokeWidth="1.7" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
+const Toast = ({ at, x, y, text }: { at: number; x: number; y: number; text: string }) => {
+  const frame = useCurrentFrame();
+  const enter = inAt(frame, at, 9);
+  const exit = interpolate(frame, [at + 32, at + 44], [1, 0], clamped);
+  if (frame < at) return null;
+  return (
+    <div style={{
+      position: "absolute", left: x + 20, top: y + 20, opacity: Math.min(enter, exit),
+      transform: `translateY(${8 * (1 - enter)}px)`, background: "#1f2b25ee", color: "#eaf2ea",
+      borderRadius: 9, padding: "7px 13px", fontSize: 18, fontWeight: 550,
+      boxShadow: "0 8px 24px #0006", whiteSpace: "nowrap",
+    }}>{text}</div>
+  );
+};
+
+const MontagePanel = ({ files, start, interval = 22 }: { files: string[]; start: number; interval?: number }) => {
+  const frame = useCurrentFrame();
+  if (frame < start) return null;
+  const active = Math.floor((frame - start) / interval);
+  const index = Math.min(active, files.length - 1);
+  return (
+    <div style={{
+      position: "absolute", left: 1073, top: 181, width: 640, height: 617,
+      overflow: "hidden", borderRadius: 19, border: "1px solid #eef5de62",
+      boxShadow: "0 24px 82px #03120c99", background: "#f5f5f7",
+    }}>
+      {files.map((file, i) => (
+        <Img key={file} src={staticFile(file)} style={{
+          position: "absolute", top: 0, left: 0, width: "100%", height: "auto",
+          opacity: i === index ? 1 : 0,
+        }} />
+      ))}
+    </div>
+  );
+};
+
 const Heading = ({ feature, title, subtitle }: { feature: string; title: string; subtitle: string }) => {
   const frame = useCurrentFrame();
   const enter = inAt(frame, 2, 22);
@@ -135,10 +197,12 @@ const ProductScene = ({ feature, title, subtitle, file, step, showQuote = false,
   showQuote?: boolean; expandMonitor?: boolean;
 }) => {
   const frame = useCurrentFrame();
-  const slide = inAt(frame, 1, 20);
+  const slide = step === 1 ? 1 : inAt(frame, 1, 20);
   const zoom = interpolate(frame, [0, 179], [1, 1.018], clamped);
   const expansion = expandMonitor ? inAt(frame, 80, 9) : 0;
   const noteAdded = step === 4 ? inAt(frame, 92, 12) : 0;
+  const expanded = expansion >= 0.5;
+  const noteVisible = noteAdded >= 0.5;
   return (
     <AbsoluteFill>
       <Brand />
@@ -146,13 +210,35 @@ const ProductScene = ({ feature, title, subtitle, file, step, showQuote = false,
       <div style={{ position: "absolute", inset: 0, opacity: slide, transform: `translateX(${54 * (1 - slide)}px)` }}>
         <PanelTop goldPrice={showQuote} />
         <Panel file={file} style={{
-          opacity: 1 - Math.max(expansion, noteAdded), transformOrigin: "50% 40%", transform: `scale(${zoom})`,
+          opacity: expanded || noteVisible ? 0 : 1, transformOrigin: "50% 40%", transform: `scale(${zoom})`,
         }} />
-        {expandMonitor && <Panel file="monitor-detail.png" style={{ opacity: expansion }} />}
-        {step === 4 && <Panel file="notes-added.png" style={{ opacity: noteAdded }} />}
-        {expandMonitor && <ClickPulse at={72} x={1665} y={374} linger />}
-        {step === 3 && <ClickPulse at={78} x={1615} y={630} />}
-        {step === 4 && <ClickPulse at={80} x={1674} y={294} />}
+        {expandMonitor && <Panel file="monitor-detail.png" style={{ opacity: expanded ? 1 : 0 }} />}
+        {step === 4 && <Panel file="notes-added.png" style={{ opacity: noteVisible ? 1 : 0 }} />}
+        {step === 1 && (
+          <>
+            <Cursor path={[{ x: 1820, y: 860 }, { x: 1600, y: 470 }, { x: 1458, y: 353 }]} start={38} duration={30} />
+            <ClickPulse at={68} x={1458} y={353} linger />
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <Cursor path={[{ x: 1810, y: 900 }, { x: 1620, y: 660 }, { x: 1550, y: 560 }]} start={38} duration={30} />
+            <ClickPulse at={68} x={1550} y={560} />
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <Cursor path={[{ x: 1810, y: 860 }, { x: 1560, y: 600 }, { x: 1429, y: 504 }]} start={34} duration={30} />
+            <ClickPulse at={64} x={1429} y={504} />
+            <Toast at={68} x={1429} y={504} text="已复制" />
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <Cursor path={[{ x: 1810, y: 840 }, { x: 1730, y: 430 }, { x: 1671, y: 294 }]} start={52} duration={26} />
+            <ClickPulse at={80} x={1671} y={294} />
+          </>
+        )}
       </div>
       <SampleNote />
       <div style={{ position: "absolute", right: 154, bottom: 62, display: "flex", gap: 9 }} aria-hidden>
@@ -187,7 +273,11 @@ const Opening = () => {
       </div>
       <div style={{ position: "absolute", inset: 0, opacity: rise, transform: `translateY(${40 * (1 - rise)}px)` }}>
         <PanelTop goldPrice />
-        <Panel file="monitor.png" style={{ top: 181 + 34 * (1 - rise) }} />
+        <MontagePanel files={["gold.png", "notes.png", "clipboard.png", "monitor.png"]} start={24} interval={22} />
+        <div style={{
+          position: "absolute", width: 17, height: 17, left: 1649, top: 175, transform: "rotate(45deg)",
+          borderRadius: 3, background: "#f2f2f6", border: "1px solid #d5e2d3a8",
+        }} />
         <ClickPulse at={80} x={1673} y={121} />
       </div>
       <SampleNote />
@@ -305,15 +395,38 @@ const VerticalPanel = ({ file, style }: { file: string; style?: React.CSSPropert
   </div>
 );
 
+const VerticalMontagePanel = ({ files, start, interval = 22 }: { files: string[]; start: number; interval?: number }) => {
+  const frame = useCurrentFrame();
+  if (frame < start) return null;
+  const active = Math.floor((frame - start) / interval);
+  const index = Math.min(active, files.length - 1);
+  return (
+    <div style={{
+      position: "absolute", left: 90, top: 760, width: 900, height: 868,
+      overflow: "hidden", borderRadius: 24, border: "1px solid #eef5de62",
+      boxShadow: "0 30px 90px #03120c99", background: "#f5f5f7",
+    }}>
+      {files.map((file, i) => (
+        <Img key={file} src={staticFile(file)} style={{
+          position: "absolute", top: 0, left: 0, width: "100%", height: "auto",
+          opacity: i === index ? 1 : 0,
+        }} />
+      ))}
+    </div>
+  );
+};
+
 const VerticalProductScene = ({ feature, title, subtitle, file, step, showQuote = false, expandMonitor = false }: {
   feature: string; title: string; subtitle: string; file: string; step: number;
   showQuote?: boolean; expandMonitor?: boolean;
 }) => {
   const frame = useCurrentFrame();
-  const slide = inAt(frame, 1, 20);
+  const slide = step === 1 ? 1 : inAt(frame, 1, 20);
   const zoom = interpolate(frame, [0, 179], [1, 1.015], clamped);
   const expansion = expandMonitor ? inAt(frame, 80, 9) : 0;
   const noteAdded = step === 4 ? inAt(frame, 92, 12) : 0;
+  const expanded = expansion >= 0.5;
+  const noteVisible = noteAdded >= 0.5;
   return (
     <AbsoluteFill>
       <Brand />
@@ -321,10 +434,35 @@ const VerticalProductScene = ({ feature, title, subtitle, file, step, showQuote 
       <div style={{ position: "absolute", inset: 0, opacity: slide, transform: `translateY(${40 * (1 - slide)}px)` }}>
         <VerticalBar goldPrice={showQuote} />
         <VerticalPanel file={file} style={{
-          opacity: 1 - Math.max(expansion, noteAdded), transformOrigin: "50% 30%", transform: `scale(${zoom})`,
+          opacity: expanded || noteVisible ? 0 : 1, transformOrigin: "50% 30%", transform: `scale(${zoom})`,
         }} />
-        {expandMonitor && <VerticalPanel file="monitor-detail.png" style={{ opacity: expansion }} />}
-        {step === 4 && <VerticalPanel file="notes-added.png" style={{ opacity: noteAdded }} />}
+        {expandMonitor && <VerticalPanel file="monitor-detail.png" style={{ opacity: expanded ? 1 : 0 }} />}
+        {step === 4 && <VerticalPanel file="notes-added.png" style={{ opacity: noteVisible ? 1 : 0 }} />}
+        {step === 1 && (
+          <>
+            <Cursor path={[{ x: 1010, y: 1700 }, { x: 760, y: 1220 }, { x: 632, y: 1002 }]} start={38} duration={30} />
+            <ClickPulse at={68} x={632} y={1002} linger />
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <Cursor path={[{ x: 1010, y: 1700 }, { x: 780, y: 1420 }, { x: 673, y: 1260 }]} start={38} duration={30} />
+            <ClickPulse at={68} x={673} y={1260} />
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <Cursor path={[{ x: 1010, y: 1700 }, { x: 740, y: 1400 }, { x: 590, y: 1214 }]} start={34} duration={30} />
+            <ClickPulse at={64} x={590} y={1214} />
+            <Toast at={68} x={590} y={1214} text="已复制" />
+          </>
+        )}
+        {step === 4 && (
+          <>
+            <Cursor path={[{ x: 1010, y: 1650 }, { x: 980, y: 1120 }, { x: 932, y: 918 }]} start={52} duration={26} />
+            <ClickPulse at={80} x={932} y={918} />
+          </>
+        )}
       </div>
       <SampleNote />
       <div style={{ position: "absolute", right: 90, bottom: 62, display: "flex", gap: 9 }} aria-hidden>
@@ -359,7 +497,11 @@ const VerticalOpening = () => {
       </div>
       <div style={{ position: "absolute", inset: 0, opacity: rise, transform: `translateY(${40 * (1 - rise)}px)` }}>
         <VerticalBar goldPrice />
-        <VerticalPanel file="monitor.png" />
+        <VerticalMontagePanel files={["gold.png", "notes.png", "clipboard.png", "monitor.png"]} start={24} interval={22} />
+        <div style={{
+          position: "absolute", width: 18, height: 18, left: 531, top: 751, transform: "rotate(45deg)",
+          borderRadius: 3, background: "#f2f2f6", border: "1px solid #d5e2d3a8",
+        }} />
       </div>
       <SampleNote />
     </AbsoluteFill>

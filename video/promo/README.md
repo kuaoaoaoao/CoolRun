@@ -17,7 +17,18 @@ npm run render:vertical -- out/CoolRun-promo-vertical.mp4 --codec=h264 --crf=18
 
 ## 更新素材
 
-`Capture.swift` 是原生界面素材生成器，链接启用测试访问权限的 CoolRun macOS Debug 产物。将生成器放进有独立应用标识的 `.app`，从项目根目录执行后会更新 `video/promo/public` 中的 PNG。备忘录和剪贴板使用专用示例存储。片中的监控镜头裁到运行时间一行。
+推荐用测试宿主重新渲染，输出 3x（1080px 宽）截图：
+
+```sh
+touch /tmp/coolrun-capture-promo
+xcodebuild -project CoolRun.xcodeproj -scheme CoolRun -destination 'platform=macOS' \
+  -only-testing:CoolRunTests/PromoCaptureTests test
+rm /tmp/coolrun-capture-promo
+```
+
+`CoolRunTests/PromoCaptureTests.swift` 默认跳过，只有标记文件存在时才覆盖素材。备忘录和剪贴板使用专用示例存储。片中的监控镜头裁到运行时间一行。
+
+`Capture.swift` 是早期的独立生成器，链接启用测试访问权限的 CoolRun macOS Debug 产物。将生成器放进有独立应用标识的 `.app`，从项目根目录执行后会更新 `video/promo/public` 中的 PNG。
 
 从项目根目录重新生成音乐。
 
