@@ -14,6 +14,7 @@ enum AgentTools {
         registerSystemTools()
         registerGoldTools()
         AgentGoldTools.registerAll()
+        AgentEnvironmentTools.registerAll()
         registerCalendarTools()
         registerEnglishTools()
         registerNotesTools()

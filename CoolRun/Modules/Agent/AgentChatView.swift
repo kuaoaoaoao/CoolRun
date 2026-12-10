@@ -50,6 +50,11 @@ struct AgentChatView: View {
         .onAppear {
             AgentTools.registerAll()
             AgentActionTools.registerAll()
+            // 从别的模块带着 draft 切进来时，onChange 可能还没挂上。
+            if let draft = coordinator.draft {
+                inputText = draft
+                coordinator.draft = nil
+            }
             // 热键唤出时希望直接能打字，等面板真正显示出来再抢焦点。
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(120))
