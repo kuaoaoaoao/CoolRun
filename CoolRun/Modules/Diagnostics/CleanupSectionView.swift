@@ -34,39 +34,43 @@ struct CleanupSectionView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 10) {
-                    summaryCard
-
-                    if advisor.isScanning {
-                        scanningCard
+                    if advisor.lastScanAt == nil, !advisor.isScanning {
+                        initialCard
                     } else {
-                        if !safeItems.isEmpty {
-                            group(
-                                title: text(en: "Safe to remove", zh: "可以放心清", ja: "削除しても安全", ko: "안전하게 삭제"),
-                                tint: AppTheme.healthy,
-                                items: safeItems
-                            )
-                        }
-                        if !cautionItems.isEmpty {
-                            group(
-                                title: text(en: "Not recoverable", zh: "删了不可恢复", ja: "復元できません", ko: "복구 불가"),
-                                tint: AppTheme.warning,
-                                items: cautionItems
-                            )
-                        }
-                        if !largeItems.isEmpty {
-                            group(
-                                title: text(en: "Big files", zh: "占地方的大文件", ja: "大きいファイル", ko: "큰 파일"),
-                                tint: AppTheme.accent,
-                                items: largeItems
-                            )
-                        }
-                        if advisor.items.isEmpty, advisor.lastScanAt != nil {
-                            emptyCard
-                        }
-                    }
+                        summaryCard
 
-                    if let report, !report.trashed.isEmpty || !report.failures.isEmpty {
-                        resultCard(report)
+                        if advisor.isScanning {
+                            scanningCard
+                        } else {
+                            if !safeItems.isEmpty {
+                                group(
+                                    title: text(en: "Safe to remove", zh: "可以放心清", ja: "削除しても安全", ko: "안전하게 삭제"),
+                                    tint: AppTheme.healthy,
+                                    items: safeItems
+                                )
+                            }
+                            if !cautionItems.isEmpty {
+                                group(
+                                    title: text(en: "Not recoverable", zh: "删了不可恢复", ja: "復元できません", ko: "복구 불가"),
+                                    tint: AppTheme.warning,
+                                    items: cautionItems
+                                )
+                            }
+                            if !largeItems.isEmpty {
+                                group(
+                                    title: text(en: "Big files", zh: "占地方的大文件", ja: "大きいファイル", ko: "큰 파일"),
+                                    tint: AppTheme.accent,
+                                    items: largeItems
+                                )
+                            }
+                            if advisor.items.isEmpty, advisor.lastScanAt != nil {
+                                emptyCard
+                            }
+                        }
+
+                        if let report, !report.trashed.isEmpty || !report.failures.isEmpty {
+                            resultCard(report)
+                        }
                     }
                 }
                 .padding(.horizontal, 12)
@@ -76,12 +80,6 @@ struct CleanupSectionView: View {
 
             if !selected.isEmpty {
                 actionBar
-            }
-        }
-        .task {
-            if advisor.items.isEmpty {
-                await advisor.scan()
-                preselectSafe()
             }
         }
         .confirmationDialog(
@@ -111,6 +109,43 @@ struct CleanupSectionView: View {
     }
 
     // MARK: - 摘要
+
+    private var initialCard: some View {
+        VStack(spacing: 11) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(AppTheme.accent)
+            Text(text(en: "Nothing scanned yet", zh: "还没有扫描", ja: "まだスキャンしていません", ko: "아직 스캔하지 않았습니다"))
+                .font(.system(size: 13, weight: .semibold))
+            Text(text(
+                en: "Nothing is read until you tap Scan. No file-access prompt will appear before that. Scanning is read-only; cleanup asks first and moves items to Trash.",
+                zh: "点「开始扫描」之前不会读取任何目录，也不会弹文件访问权限。扫描只读；清理前会再次确认，并移到废纸篓，可恢复。",
+                ja: "「スキャン」を押すまで何も読みません。ファイルアクセスの確認も出ません。スキャンは読み取りのみで、削除前に確認し、ゴミ箱へ移動します。",
+                ko: "스캔을 누르기 전에는 아무것도 읽지 않으며 파일 접근 권한도 요청하지 않습니다. 스캔은 읽기 전용이고, 정리 전에 확인하며 휴지통으로 이동합니다."
+            ))
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            Button {
+                Task {
+                    selected.removeAll()
+                    report = nil
+                    await advisor.scan()
+                    preselectSafe()
+                }
+            } label: {
+                Label(text(en: "Scan", zh: "开始扫描", ja: "スキャン", ko: "스캔"), systemImage: "magnifyingglass")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(AppTheme.accent)
+            .controlSize(.small)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .appCardSurface(cornerRadius: 12, showsShadow: false)
+    }
 
     private var summaryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
