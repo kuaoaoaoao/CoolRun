@@ -38,6 +38,7 @@ WHITELIST = {
     "CoolRun/Modules/Agent/AgentPrompts.swift",      # 给模型的提示词
     "CoolRun/Modules/Agent/AgentRecipe.swift",       # 配方（给模型看）
     "CoolRun/Modules/Agent/AgentTools.swift",        # 工具 schema（给模型看）
+    "CoolRun/Modules/Agent/AgentEnvironmentTools.swift",  # 工具 schema（给模型看）
     "CoolRun/Modules/Agent/AgentGoldTools.swift",
     "CoolRun/Modules/Agent/AgentActionTools.swift",
     "CoolRun/Modules/Agent/ToolRegistry.swift",

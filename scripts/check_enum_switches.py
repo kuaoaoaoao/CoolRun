@@ -66,7 +66,9 @@ def find_switch_blocks(text: str):
     """Yield (start_line, body) for each `switch` block."""
     lines = text.splitlines()
     for i, line in enumerate(lines):
-        if not re.search(r"\bswitch\b", line):
+        # Only a statement that starts with `switch` — otherwise prose such as
+        # "switch to a node" inside a string literal is mistaken for a block.
+        if not re.match(r"^\s*switch\b", line):
             continue
         depth = 0
         started = False
