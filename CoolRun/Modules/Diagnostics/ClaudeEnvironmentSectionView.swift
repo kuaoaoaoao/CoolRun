@@ -112,9 +112,14 @@ struct ClaudeEnvironmentSectionView: View {
                 Text(ClaudeEnvironmentCopy.text(lang, en: "This check contacts", zh: "检测会访问", ja: "アクセス先", ko: "접속 대상"))
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                Text("Cloudflare · ipwho.is · proxycheck.io · bash.ws")
-                    .font(.system(size: 9))
-                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Cloudflare · ipwho.is · proxycheck.io · bash.ws")
+                    Text("STUN · stun.l.google.com / stun.cloudflare.com")
+                    Text("Anthropic · claude.ai / api.anthropic.com")
+                }
+                .font(.system(size: 9))
+                .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .fixedSize(horizontal: false, vertical: true)
                 Text(ClaudeEnvironmentCopy.text(
                     lang,
                     en: "Only the minimum requests are sent. Nothing is uploaded to CoolRun.",
@@ -159,14 +164,15 @@ struct ClaudeEnvironmentSectionView: View {
 
         verdictCard(verdict)
 
-        HStack(spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             scoreTile(
                 title: ClaudeEnvironmentCopy.text(lang, en: "IP purity", zh: "IP 纯净度", ja: "IP 純度", ko: "IP 순도"),
                 value: report.scores.purity
             )
             scoreTile(
                 title: ClaudeEnvironmentCopy.text(lang, en: "Consistency", zh: "环境一致性", ja: "一貫性", ko: "일관성"),
-                value: report.scores.consistency
+                value: report.scores.consistency,
+                footnote: consistencyCoverageNote(report)
             )
         }
 
@@ -221,7 +227,7 @@ struct ClaudeEnvironmentSectionView: View {
         }
     }
 
-    private func scoreTile(title: String, value: Int?) -> some View {
+    private func scoreTile(title: String, value: Int?, footnote: String? = nil) -> some View {
         let tint = value.map(scoreColor) ?? Color.secondary
         return VStack(alignment: .leading, spacing: 6) {
             Text(title)
@@ -239,10 +245,28 @@ struct ClaudeEnvironmentSectionView: View {
             ProgressView(value: Double(value ?? 0), total: 100)
                 .tint(tint)
                 .scaleEffect(x: 1, y: 0.65, anchor: .center)
+            if let footnote {
+                Text(footnote)
+                    .font(.system(size: 8))
+                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .appCardSurface(cornerRadius: 10, showsShadow: false)
+    }
+
+    private func consistencyCoverageNote(_ report: ClaudeEnvironmentReport) -> String? {
+        let coverage = report.scores.consistencyCoverage
+        guard report.scores.consistency != nil, coverage < 100 else { return nil }
+        return ClaudeEnvironmentCopy.text(
+            lang,
+            en: "Based on \(coverage)% of the weights",
+            zh: "仅覆盖 \(coverage)% 权重",
+            ja: "重みの \(coverage)% のみ反映",
+            ko: "가중치 \(coverage)%만 반영"
+        )
     }
 
     private func checkRow(_ check: ClaudeEnvCheck) -> some View {

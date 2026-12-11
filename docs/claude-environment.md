@@ -37,7 +37,7 @@ Anthropic 支持地区名单快照日期：**2026-11-12**。中国、香港、�
 - 机房 −35，商业网络 −15，VPN/代理 −25，Tor −40
 - proxycheck 风险 ≥75 再 −20，≥50 再 −10
 - 不在 Anthropic 支持地区 −40
-- ASN 命中常见机房关键词 −15
+- ASN 或组织名命中机房关键词时按机房处理（−35）
 
 ### 环境一致性（0–100，越高越一致）
 
@@ -138,9 +138,9 @@ curl -6 https://ifconfig.co
 ## 隐私
 
 - 检测只在点击「开始检测」后运行。
-- 会访问 Cloudflare、ipwho.is、proxycheck.io、bash.ws；这些服务能看到你的出口 IP 和 DNS 解析器。
+- 会访问 Cloudflare（`1.1.1.1` trace 与 STUN）、ipwho.is、proxycheck.io、bash.ws、Google STUN（`stun.l.google.com`），并向 `claude.ai` / `api.anthropic.com` 发连通性探测。除 Anthropic 端点外，这些服务能看到你的出口 IP；bash.ws 还能看到 DNS 解析器。
 - 结果只保存在本机 `~/Library/Application Support/CoolRun/claude-environment.json`。
-- 点「AI 解读」时默认把 IP 最后一段替换成 `x` 再发给已配置的模型提供方。
+- 点「AI 解读」或 Agent 调用 `claude_env_snapshot` 时，IP 只保留前 3 段（IPv6 只保留 /64 前缀），代理变量的账号密码会被替换成 `***`，内网地址不会发送。
 - CoolRun 没有自己的服务器，不会上传检测结果。
 
 ## 常见问题

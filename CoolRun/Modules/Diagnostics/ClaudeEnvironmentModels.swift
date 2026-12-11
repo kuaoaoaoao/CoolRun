@@ -239,6 +239,15 @@ enum ClaudeEnvironmentScoring {
         return (max(0, min(100, score)), deductions)
     }
 
+    /// 只有拿到信誉数据，或 ASN/组织名足以判定网络类型时，纯净度才有意义。
+    /// 两者都缺失时返回 false，调用方应留空而不是给一个"未知=干净"的 100 分。
+    nonisolated static func hasPuritySignal(
+        networkType: ClaudeNetworkType,
+        reputationAvailable: Bool
+    ) -> Bool {
+        reputationAvailable || networkType != .unknown
+    }
+
     nonisolated static func dnsScore(
         resolvers: [ClaudeDNSResolver],
         egressCountryCode: String?

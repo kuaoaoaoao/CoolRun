@@ -40,7 +40,7 @@ enum ClaudeEnvironmentService {
             AppSettings.shared.language,
             en: "Calculating scores…", zh: "正在计算评分…", ja: "スコアを計算中…", ko: "점수 계산 중…"
         ))
-        let purity = lookup.map { makePurity(ip: $0.info, check: $0.check) }
+        let purity = lookup.flatMap { makePurity(ip: $0.info, check: $0.check) }
 
         var report = ClaudeEnvironmentReport(
             generatedAt: Date(),
@@ -200,7 +200,7 @@ enum ClaudeEnvironmentService {
         )
     }
 
-    private static func makePurity(ip: ClaudeIPInfo, check: ProxyCheckResult?) -> ClaudePurityInfo {
+    private static func makePurity(ip: ClaudeIPInfo, check: ProxyCheckResult?) -> ClaudePurityInfo? {
         let type = ClaudeEnvironmentScoring.networkType(
             proxycheckType: check?.type,
             proxy: check?.proxy,
@@ -209,6 +209,9 @@ enum ClaudeEnvironmentService {
             asn: ip.asn,
             org: ip.org
         )
+        guard ClaudeEnvironmentScoring.hasPuritySignal(networkType: type, reputationAvailable: check != nil) else {
+            return nil
+        }
         let supported = AnthropicRegions.isSupported(ip.countryCode)
         let score = ClaudeEnvironmentScoring.purityScore(
             networkType: type,
@@ -454,6 +457,7 @@ enum ClaudeEnvironmentService {
         var request = URLRequest(url: url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 8
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         let start = Date()
         do {
             let (_, response) = try await URLSession.shared.data(for: request)
@@ -469,6 +473,8 @@ enum ClaudeEnvironmentService {
     private static func request(_ url: URL, timeout: TimeInterval) async throws -> Data {
         var request = URLRequest(url: url)
         request.timeoutInterval = timeout
+        // 出口 IP、信誉分和连接状态都必须是实时结果；proxycheck 等响应带 31 天缓存头。
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("CoolRun/1.0 (macOS environment check)", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: request)
         return data

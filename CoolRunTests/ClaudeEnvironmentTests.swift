@@ -55,6 +55,13 @@ final class ClaudeEnvironmentTests: XCTestCase {
         XCTAssertEqual(result.score, 0)
     }
 
+    func testPuritySignalRequiresReputationOrType() {
+        XCTAssertFalse(ClaudeEnvironmentScoring.hasPuritySignal(networkType: .unknown, reputationAvailable: false))
+        XCTAssertTrue(ClaudeEnvironmentScoring.hasPuritySignal(networkType: .unknown, reputationAvailable: true))
+        XCTAssertTrue(ClaudeEnvironmentScoring.hasPuritySignal(networkType: .datacenter, reputationAvailable: false))
+        XCTAssertTrue(ClaudeEnvironmentScoring.hasPuritySignal(networkType: .residential, reputationAvailable: true))
+    }
+
     func testNetworkTypePrefersWorstSignal() {
         XCTAssertEqual(
             ClaudeEnvironmentScoring.networkType(
@@ -252,6 +259,29 @@ final class ClaudeEnvironmentTests: XCTestCase {
         var unsupported = report(ipCountry: "CN", ipTimezone: "Asia/Shanghai")
         unsupported.scores = ClaudeEnvironmentScores(purity: 20, consistency: 50, consistencyCoverage: 100)
         XCTAssertEqual(unsupported.verdict(lang: .chinese).state, .risk)
+    }
+
+    // MARK: - Agent 脱敏
+
+    @MainActor
+    func testAgentSummaryRedactsAddressesAndProxyCredentials() {
+        var sample = report()
+        sample.ip?.address = "142.249.39.48"
+        sample.webrtc?.mappedIP = "142.249.39.123"
+        sample.webrtc?.localAddresses = ["192.168.1.10", "10.0.0.2"]
+        sample.system.proxyEnvironment = ["HTTPS_PROXY": "http://user:pass@127.0.0.1:7890"]
+        sample.system.ipv6Addresses = ["2001:db8:abcd:1234:5678:9abc:def0:1234"]
+
+        let summary = sample.agentSummary()
+
+        XCTAssertFalse(summary.contains("142.249.39.48"))
+        XCTAssertFalse(summary.contains("142.249.39.123"))
+        XCTAssertTrue(summary.contains("142.249.39.x"))
+        XCTAssertFalse(summary.contains("5678:9abc:def0:1234"))
+        XCTAssertTrue(summary.contains("2001:db8:abcd:1234::x"))
+        XCTAssertFalse(summary.contains("user:pass"))
+        XCTAssertTrue(summary.contains("http://***@127.0.0.1:7890"))
+        XCTAssertFalse(summary.contains("192.168.1.10"))
     }
 
     // MARK: - 渲染
