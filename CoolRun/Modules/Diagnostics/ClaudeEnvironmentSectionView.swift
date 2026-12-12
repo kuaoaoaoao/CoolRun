@@ -85,10 +85,10 @@ struct ClaudeEnvironmentSectionView: View {
 
             Text(ClaudeEnvironmentCopy.text(
                 lang,
-                en: "Exit IP, IP purity, DNS leak, WebRTC/STUN, timezone, language and proxy coverage. Nothing runs in the background.",
-                zh: "出口 IP、IP 纯净度、DNS 泄漏、WebRTC/STUN、时区、语言和代理覆盖。不会后台扫描。",
-                ja: "出口 IP、IP 純度、DNS リーク、WebRTC/STUN、タイムゾーン、言語、プロキシ範囲を確認します。バックグラウンドでは動きません。",
-                ko: "출구 IP, IP 순도, DNS 누출, WebRTC/STUN, 시간대, 언어, 프록시 범위를 확인합니다. 백그라운드에서는 실행되지 않습니다."
+                en: "Exit IP, IP purity, DNS leak, WebRTC/STUN, timezone, language, vendor fonts, default browser and proxy coverage. Nothing runs in the background.",
+                zh: "出口 IP、IP 纯净度、DNS 泄漏、WebRTC/STUN、时区、语言、厂商字体、默认浏览器和代理覆盖。不会后台扫描。",
+                ja: "出口 IP、IP 純度、DNS リーク、WebRTC/STUN、タイムゾーン、言語、ベンダーフォント、既定のブラウザ、プロキシ範囲を確認します。バックグラウンドでは動きません。",
+                ko: "출구 IP, IP 순도, DNS 누출, WebRTC/STUN, 시간대, 언어, 제조사 글꼴, 기본 브라우저, 프록시 범위를 확인합니다. 백그라운드에서는 실행되지 않습니다."
             ))
             .font(.system(size: 11))
             .foregroundStyle(AppTheme.textSecondary(colorScheme))

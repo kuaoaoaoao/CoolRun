@@ -19,6 +19,8 @@ enum ClaudeEnvironmentCopy {
         case .webrtc: text(lang, en: "WebRTC / STUN", zh: "WebRTC / STUN", ja: "WebRTC / STUN", ko: "WebRTC / STUN")
         case .timezone: text(lang, en: "Timezone", zh: "时区一致性", ja: "タイムゾーン", ko: "시간대 일치")
         case .locale: text(lang, en: "Language & region", zh: "语言与地区", ja: "言語と地域", ko: "언어 및 지역")
+        case .fonts: text(lang, en: "Font fingerprint", zh: "字体指纹", ja: "フォント指紋", ko: "글꼴 지문")
+        case .browser: text(lang, en: "Default browser", zh: "默认浏览器", ja: "既定のブラウザ", ko: "기본 브라우저")
         case .proxy: text(lang, en: "Proxy coverage", zh: "代理覆盖", ja: "プロキシ範囲", ko: "프록시 범위")
         case .connectivity: text(lang, en: "Claude reachability", zh: "Claude 连通性", ja: "Claude 接続", ko: "Claude 연결")
         case .ipv6: text(lang, en: "IPv6 leak", zh: "IPv6 泄漏", ja: "IPv6 リーク", ko: "IPv6 누출")
@@ -54,6 +56,7 @@ enum ClaudeEnvironmentCopy {
                 text(lang, en: "Use a residential IP in a supported region.", zh: "换到 Anthropic 支持地区的住宅 IP。", ja: "Anthropic 対応地域の住宅 IP を使ってください。", ko: "Anthropic 지원 지역의 주거용 IP를 사용하세요."),
                 text(lang, en: "Avoid free VPNs and shared proxy pools.", zh: "避免免费 VPN 和共享代理池。", ja: "無料 VPN や共有プロキシを避けてください。", ko: "무료 VPN과 공유 프록시를 피하세요."),
                 text(lang, en: "Run the check again after switching nodes.", zh: "切换节点后重新检测。", ja: "ノード切替後に再チェックしてください。", ko: "노드를 바꾼 뒤 다시 검사하세요."),
+                text(lang, en: "If the IP sources disagree on the country, switch to a more stable node and run again.", zh: "如果多个 IP 来源对国家的判断不一致，换一个更稳定的节点再测。", ja: "IP ソースの国判定が食い違う場合は、より安定したノードに切り替えて再チェックしてください。", ko: "IP 소스의 국가 판단이 다르면 더 안정적인 노드로 바꿔 다시 검사하세요."),
             ]
         case .purity:
             return [
@@ -85,6 +88,18 @@ enum ClaudeEnvironmentCopy {
                 text(lang, en: "Remove unused Chinese input methods or fonts if you want a cleaner fingerprint.", zh: "如果希望指纹更干净，可移除不用的中文输入法和字体。", ja: "よりきれいな指紋にしたい場合は未使用の中国語入力やフォントを外してください。", ko: "더 깨끗한 지문을 원하면 쓰지 않는 중국어 입력기와 글꼴을 제거하세요."),
                 text(lang, en: "Changing the region affects App Store and iCloud; decide deliberately.", zh: "改地区会影响 App Store 和 iCloud，请自行权衡。", ja: "地域変更は App Store と iCloud に影響します。意図して行ってください。", ko: "지역 변경은 App Store와 iCloud에 영향을 줍니다. 신중히 결정하세요."),
             ]
+        case .fonts:
+            return [
+                text(lang, en: "Vendor fonts (MiSans, HarmonyOS Sans, OPPO Sans, WPS, Founder) are usually installed by Chinese apps, not by the system.", zh: "MiSans、HarmonyOS Sans、OPPO Sans、WPS、方正等厂商字体通常随国产应用安装，不是系统自带。", ja: "MiSans、HarmonyOS Sans、OPPO Sans、WPS、方正などのフォントは通常、中国製アプリがインストールします。", ko: "MiSans, HarmonyOS Sans, OPPO Sans, WPS, 方正 같은 제조사 글꼴은 보통 중국 앱이 설치합니다."),
+                text(lang, en: "Open Font Book, review the family, and remove unused ones if you want a cleaner fingerprint.", zh: "打开「字体册」查看，如果希望指纹更干净就移除不用的字体。", ja: "「フォントブック」で確認し、不要なものだけ削除してください。", ko: "서체 관리자에서 확인하고, 필요 없는 것만 제거하세요."),
+                text(lang, en: "Fonts are a weak signal. Do not remove system fonts or break apps just for this score.", zh: "字体只是弱信号，不要为了分数删除系统字体或弄坏应用。", ja: "フォントは弱いシグナルです。スコアのためだけにシステムフォントを消さないでください。", ko: "글꼴은 약한 신호입니다. 점수 때문에 시스템 글꼴을 지우지 마세요."),
+            ]
+        case .browser:
+            return [
+                text(lang, en: "Sign in to claude.ai with Safari, Chrome, Edge or Firefox.", zh: "登录 claude.ai 时用 Safari、Chrome、Edge 或 Firefox。", ja: "claude.ai へのログインは Safari、Chrome、Edge、Firefox を使ってください。", ko: "claude.ai 로그인에는 Safari, Chrome, Edge, Firefox를 사용하세요."),
+                text(lang, en: "Avoid domestic clients (QQ, 360, Quark, Sogou, Baidu, UC) for account sign-in.", zh: "避免用 QQ、360、夸克、搜狗、百度、UC 等国产浏览器登录账号。", ja: "QQ、360、Quark、Sogou、Baidu、UC などの中国製ブラウザでログインしないでください。", ko: "QQ, 360, Quark, Sogou, Baidu, UC 같은 중국 브라우저로 로그인하지 마세요."),
+                text(lang, en: "Only the default browser matters here; no need to uninstall anything.", zh: "这里只看默认浏览器，不需要卸载任何应用。", ja: "ここでは既定のブラウザだけを確認します。アンインストールは不要です。", ko: "여기서는 기본 브라우저만 확인합니다. 앱을 삭제할 필요는 없습니다."),
+            ]
         case .proxy:
             return [
                 text(lang, en: "Set HTTPS_PROXY / ALL_PROXY in your shell profile for terminal tools.", zh: "在 shell 配置里设置 HTTPS_PROXY / ALL_PROXY，让终端工具走代理。", ja: "シェル設定で HTTPS_PROXY / ALL_PROXY を設定してください。", ko: "셸 설정에 HTTPS_PROXY / ALL_PROXY를 설정하세요."),
@@ -115,12 +130,34 @@ extension ClaudeEnvironmentReport {
 
         // 出口 IP
         if let ip {
-            let state: ClaudeEnvState = supported ? .ok : .risk
+            let sources: [(name: String, code: String)] = [
+                ("Cloudflare", ip.cloudflareCountryCode),
+                ("ipwho.is", ip.ipwhoCountryCode),
+                ("proxycheck.io", ip.proxycheckCountryCode),
+            ].compactMap { entry in
+                guard let code = entry.1, !code.isEmpty else { return nil }
+                return (entry.0, code.uppercased())
+            }
+            let distinctCodes = Set(sources.map(\.code))
+            let state: ClaudeEnvState
+            if !supported {
+                state = .risk
+            } else if distinctCodes.count > 1 {
+                state = .warning
+            } else {
+                state = .ok
+            }
             let location = [ip.countryName, ip.city, ip.region].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
             var detail = [ip.address, location]
             if let asn = ip.asn { detail.append(asn) }
             if let org = ip.org { detail.append(org) }
             if let timezone = ip.timezone { detail.append(timezone) }
+            if !sources.isEmpty {
+                detail.append(ClaudeEnvironmentCopy.text(lang, en: "Sources: ", zh: "来源：", ja: "ソース：", ko: "소스: ") + sources.map { "\($0.name) \($0.code)" }.joined(separator: " · "))
+            }
+            if distinctCodes.count > 1 {
+                detail.append(ClaudeEnvironmentCopy.text(lang, en: "Sources disagree on the exit country.", zh: "多个来源对出口国家的判断不一致。", ja: "ソース間で出口国の判定が一致しません。", ko: "소스마다 출구 국가 판단이 다릅니다."))
+            }
             result.append(ClaudeEnvCheck(
                 id: .ip,
                 state: state,
@@ -255,6 +292,90 @@ extension ClaudeEnvironmentReport {
             result.append(ClaudeEnvCheck(id: .locale, state: state, value: value, detail: detail, fixSteps: state == .ok ? [] : ClaudeEnvironmentCopy.guidance(.locale, lang: lang)))
         } else {
             result.append(ClaudeEnvCheck(id: .locale, state: .unavailable, value: system.languages.first ?? "?", detail: ClaudeEnvironmentCopy.text(lang, en: "Exit country is unknown.", zh: "不知道出口国家。", ja: "出口国が不明です。", ko: "출구 국가를 알 수 없습니다."), fixSteps: ClaudeEnvironmentCopy.guidance(.locale, lang: lang)))
+        }
+
+        // 字体指纹
+        let vendorFonts = system.vendorFonts
+        let cnExit = ipCountry == "CN"
+        let fontsState: ClaudeEnvState = vendorFonts.isEmpty || cnExit ? .ok : .warning
+        let fontValue: String
+        if vendorFonts.isEmpty {
+            fontValue = ClaudeEnvironmentCopy.text(lang, en: "No vendor fonts", zh: "未发现厂商字体", ja: "ベンダーフォントなし", ko: "제조사 글꼴 없음")
+        } else {
+            let head = vendorFonts.prefix(2).joined(separator: ", ")
+            fontValue = vendorFonts.count > 2 ? "\(head) +\(vendorFonts.count - 2)" : head
+        }
+        let fontsDetail: String
+        if vendorFonts.isEmpty {
+            fontsDetail = ClaudeEnvironmentCopy.text(
+                lang,
+                en: "No MiSans, HarmonyOS Sans, WPS or Founder fonts were found.",
+                zh: "没有发现 MiSans、HarmonyOS Sans、WPS、方正等厂商字体。",
+                ja: "MiSans、HarmonyOS Sans、WPS、方正などのフォントは見つかりませんでした。",
+                ko: "MiSans, HarmonyOS Sans, WPS, 方正 같은 제조사 글꼴을 찾지 못했습니다."
+            )
+        } else if cnExit {
+            fontsDetail = ClaudeEnvironmentCopy.text(
+                lang,
+                en: "Vendor fonts are present and the exit is in China, so this is not an extra conflict.",
+                zh: "发现厂商字体，且出口在中国，不算额外冲突。",
+                ja: "ベンダーフォントがあり、出口も中国のため追加の矛盾ではありません。",
+                ko: "제조사 글꼴이 있고 출구도 중국이라 추가 충돌은 아닙니다."
+            )
+        } else {
+            fontsDetail = ClaudeEnvironmentCopy.text(
+                lang,
+                en: "\(vendorFonts.count) vendor font families found. They usually come with Chinese apps and form a weak China fingerprint when the exit is elsewhere.",
+                zh: "发现 \(vendorFonts.count) 个厂商字体家族。它们通常随国产应用安装，出口不在中国时会形成较弱的中文环境指纹。",
+                ja: "ベンダーフォントが \(vendorFonts.count) ファミリーあります。中国製アプリに付属することが多く、出口が中国外だと弱い中国環境の指紋になります。",
+                ko: "제조사 글꼴 \(vendorFonts.count)개 패밀리가 있습니다. 보통 중국 앱과 함께 설치되며 출구가 중국 밖이면 약한 중국 환경 지문이 됩니다."
+            )
+        }
+        result.append(ClaudeEnvCheck(
+            id: .fonts,
+            state: fontsState,
+            value: fontValue,
+            detail: fontsDetail,
+            fixSteps: fontsState == .ok ? [] : ClaudeEnvironmentCopy.guidance(.fonts, lang: lang)
+        ))
+
+        // 默认浏览器
+        if let browser = system.defaultBrowser {
+            let domestic = system.isDomesticBrowser
+            let browserState: ClaudeEnvState = domestic && !cnExit ? .warning : .ok
+            let browserDetail: String
+            if domestic {
+                browserDetail = ClaudeEnvironmentCopy.text(
+                    lang,
+                    en: "The default browser is commonly used in mainland China. Signing in to claude.ai from it may look inconsistent with the exit region.",
+                    zh: "默认浏览器是中国大陆常见客户端。用它登录 claude.ai 可能与出口地区不一致。",
+                    ja: "既定のブラウザは中国本土でよく使われるものです。claude.ai へのログインが出口地域と一致しない可能性があります。",
+                    ko: "기본 브라우저는 중국 본토에서 흔히 쓰이는 클라이언트입니다. claude.ai 로그인이 출구 지역과 맞지 않아 보일 수 있습니다."
+                )
+            } else {
+                browserDetail = ClaudeEnvironmentCopy.text(
+                    lang,
+                    en: "The default browser is not a known domestic Chinese client.",
+                    zh: "默认浏览器不是已知的大陆国产客户端。",
+                    ja: "既定のブラウザは既知の中国製クライアントではありません。",
+                    ko: "기본 브라우저는 알려진 중국 클라이언트가 아닙니다."
+                )
+            }
+            result.append(ClaudeEnvCheck(
+                id: .browser,
+                state: browserState,
+                value: browser,
+                detail: browserDetail,
+                fixSteps: browserState == .ok ? [] : ClaudeEnvironmentCopy.guidance(.browser, lang: lang)
+            ))
+        } else {
+            result.append(ClaudeEnvCheck(
+                id: .browser,
+                state: .unavailable,
+                value: "—",
+                detail: ClaudeEnvironmentCopy.text(lang, en: "Could not read the default browser.", zh: "读不到默认浏览器。", ja: "既定のブラウザを取得できません。", ko: "기본 브라우저를 읽을 수 없습니다."),
+                fixSteps: ClaudeEnvironmentCopy.guidance(.browser, lang: lang)
+            ))
         }
 
         // 代理覆盖

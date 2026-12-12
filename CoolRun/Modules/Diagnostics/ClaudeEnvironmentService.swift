@@ -79,7 +79,10 @@ enum ClaudeEnvironmentService {
                 asn: geo?.asn ?? check?.asn,
                 org: geo?.org ?? check?.org,
                 isp: geo?.isp ?? check?.org,
-                timezone: geo?.timezone ?? check?.timezone
+                timezone: geo?.timezone ?? check?.timezone,
+                cloudflareCountryCode: trace.loc,
+                ipwhoCountryCode: geo?.countryCode,
+                proxycheckCountryCode: check?.countryCode
             )
             return IPLookup(info: info, check: check)
         }
@@ -96,7 +99,10 @@ enum ClaudeEnvironmentService {
                 asn: geo.asn,
                 org: geo.org,
                 isp: geo.isp,
-                timezone: geo.timezone ?? check?.timezone
+                timezone: geo.timezone ?? check?.timezone,
+                cloudflareCountryCode: nil,
+                ipwhoCountryCode: geo.countryCode,
+                proxycheckCountryCode: check?.countryCode
             )
             return IPLookup(info: info, check: check)
         }
@@ -388,7 +394,7 @@ enum ClaudeEnvironmentService {
                 || name.hasPrefix("tun") || name.hasPrefix("ppp") {
                 vpn.append(address)
             }
-            if family == AF_INET6, !address.lowercased().hasPrefix("fd"), !address.lowercased().hasPrefix("fc") {
+            if family == AF_INET6, ClaudeEnvironmentScoring.isPublicIPv6(address) {
                 publicIPv6.append(address)
             }
         }
@@ -409,10 +415,12 @@ enum ClaudeEnvironmentService {
         }
 
         let local = localAddresses()
-        let vendorKeywords = ["MiSans", "HarmonyOS Sans", "OPPO Sans", "vivo Sans", "WPS", "FZ"]
+        let vendorKeywords = ["MiSans", "HarmonyOS Sans", "OPPO Sans", "vivo Sans", "Honor Sans",
+                              "Alibaba PuHuiTi", "WPS", "FZ"]
         let fonts = NSFontManager.shared.availableFontFamilies.filter { family in
             vendorKeywords.contains { family.localizedCaseInsensitiveContains($0) }
         }
+        let browser = defaultBrowserApplication()
 
         return ClaudeSystemInfo(
             timezone: TimeZone.current.identifier,
@@ -424,8 +432,20 @@ enum ClaudeEnvironmentService {
             proxyEnvironment: proxyEnvironment,
             systemProxyEnabled: systemProxyEnabled(),
             vpnInterfaces: local.vpn,
-            ipv6Addresses: local.publicIPv6
+            ipv6Addresses: local.publicIPv6,
+            defaultBrowser: browser?.name,
+            defaultBrowserBundleID: browser?.bundleID
         )
+    }
+
+    private static func defaultBrowserApplication() -> (name: String, bundleID: String?)? {
+        guard let probe = URL(string: "https://claude.ai"),
+              let url = NSWorkspace.shared.urlForApplication(toOpen: probe) else { return nil }
+        let bundle = Bundle(url: url)
+        let name = (bundle?.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle?.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? url.deletingPathExtension().lastPathComponent
+        return (name, bundle?.bundleIdentifier)
     }
 
     nonisolated private static func systemProxyEnabled() -> Bool {

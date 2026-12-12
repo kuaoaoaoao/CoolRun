@@ -86,6 +86,11 @@ extension ClaudeEnvironmentReport {
                 "isp": .string(ip.isp ?? ""),
                 "timezone": .string(ip.timezone ?? ""),
                 "anthropic_supported": .bool(AnthropicRegions.isSupported(ip.countryCode)),
+                "sources": .object([
+                    "cloudflare": .string(ip.cloudflareCountryCode ?? ""),
+                    "ipwho": .string(ip.ipwhoCountryCode ?? ""),
+                    "proxycheck": .string(ip.proxycheckCountryCode ?? ""),
+                ]),
             ])
         }
 
@@ -140,6 +145,8 @@ extension ClaudeEnvironmentReport {
             "system_proxy": .bool(report.system.systemProxyEnabled),
             "vpn_interfaces": .array(report.system.vpnInterfaces.map { .string($0) }),
             "ipv6_addresses": .array(report.system.ipv6Addresses.map { .string($0) }),
+            "default_browser": .string(report.system.defaultBrowser ?? ""),
+            "default_browser_bundle": .string(report.system.defaultBrowserBundleID ?? ""),
         ])
 
         if let connectivity = report.connectivity {

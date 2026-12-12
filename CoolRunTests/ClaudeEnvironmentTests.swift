@@ -200,7 +200,9 @@ final class ClaudeEnvironmentTests: XCTestCase {
                 proxyEnvironment: [:],
                 systemProxyEnabled: false,
                 vpnInterfaces: [],
-                ipv6Addresses: []
+                ipv6Addresses: [],
+                defaultBrowser: "Safari",
+                defaultBrowserBundleID: "com.apple.Safari"
             ),
             connectivity: nil,
             scores: ClaudeEnvironmentScores(purity: 82, consistency: 91, consistencyCoverage: 100),
@@ -222,16 +224,44 @@ final class ClaudeEnvironmentTests: XCTestCase {
             language: "zh-Hans-CN",
             resolverCountry: "CN"
         ))
-        XCTAssertEqual(result.score, 20)
+        XCTAssertEqual(result.score, 35)
     }
 
-    func testConsistencyNilWhenTooFewChecks() {
+    func testConsistencyDropsWithVendorFontsOutsideChina() {
+        var sample = report()
+        sample.system.vendorFonts = ["MiSans", "WPS"]
+        let result = ClaudeEnvironmentScoring.consistencyScore(report: sample)
+        XCTAssertEqual(result.score, 88)
+        XCTAssertEqual(result.coverage, 100)
+    }
+
+    func testConsistencyNormalizesPartialCoverage() {
         var partial = report()
         partial.dns = nil
         partial.webrtc = nil
         let result = ClaudeEnvironmentScoring.consistencyScore(report: partial)
-        XCTAssertEqual(result.coverage, 60)
-        XCTAssertNotNil(result.score)
+        XCTAssertEqual(result.coverage, 65)
+        XCTAssertEqual(result.score, 100)
+    }
+
+    func testFontFingerprintPoints() {
+        XCTAssertEqual(ClaudeEnvironmentScoring.fontFingerprintPoints(fonts: [], ipCountry: "US"), 12)
+        XCTAssertEqual(ClaudeEnvironmentScoring.fontFingerprintPoints(fonts: ["MiSans"], ipCountry: "US"), 6)
+        XCTAssertEqual(ClaudeEnvironmentScoring.fontFingerprintPoints(fonts: ["MiSans", "WPS"], ipCountry: "US"), 0)
+        XCTAssertEqual(ClaudeEnvironmentScoring.fontFingerprintPoints(fonts: ["MiSans", "WPS"], ipCountry: "CN"), 12)
+        XCTAssertEqual(ClaudeEnvironmentScoring.fontFingerprintPoints(fonts: ["MiSans"], ipCountry: nil), 12)
+    }
+
+    func testPublicIPv6Detection() {
+        XCTAssertTrue(ClaudeEnvironmentScoring.isPublicIPv6("2001:4860:4860::8888"))
+        XCTAssertTrue(ClaudeEnvironmentScoring.isPublicIPv6("2400:3200::1"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("::1"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("fe80::1"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("fd12:3456:789a::1"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("2001:db8::1"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("::ffff:192.168.1.1"))
+        XCTAssertTrue(ClaudeEnvironmentScoring.isPublicIPv6("::ffff:8.8.8.8"))
+        XCTAssertFalse(ClaudeEnvironmentScoring.isPublicIPv6("not-an-ip"))
     }
 
     // MARK: - STUN 解析
@@ -253,6 +283,31 @@ final class ClaudeEnvironmentTests: XCTestCase {
     func testChecksCoverEveryCategory() {
         let checks = report().checks(lang: .chinese)
         XCTAssertEqual(Set(checks.map(\.id)), Set(ClaudeEnvCheckID.allCases))
+    }
+
+    func testVendorFontsOutsideChinaWarn() {
+        var sample = report()
+        sample.system.vendorFonts = ["MiSans", "WPS"]
+        let fonts = sample.checks(lang: .chinese).first { $0.id == .fonts }
+        XCTAssertEqual(fonts?.state, .warning)
+    }
+
+    func testDomesticBrowserOutsideChinaWarns() {
+        var sample = report()
+        sample.system.defaultBrowser = "QQ浏览器"
+        sample.system.defaultBrowserBundleID = "com.tencent.QQBrowser"
+        let browser = sample.checks(lang: .chinese).first { $0.id == .browser }
+        XCTAssertEqual(browser?.state, .warning)
+        XCTAssertTrue(sample.system.isDomesticBrowser)
+    }
+
+    func testIPSourceDisagreementWarns() {
+        var sample = report()
+        sample.ip?.cloudflareCountryCode = "US"
+        sample.ip?.ipwhoCountryCode = "US"
+        sample.ip?.proxycheckCountryCode = "CA"
+        let ip = sample.checks(lang: .chinese).first { $0.id == .ip }
+        XCTAssertEqual(ip?.state, .warning)
     }
 
     func testUnsupportedExitProducesRiskVerdict() {

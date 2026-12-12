@@ -9,6 +9,8 @@ enum ClaudeEnvCheckID: String, CaseIterable, Identifiable, Codable, Sendable {
     case webrtc
     case timezone
     case locale
+    case fonts
+    case browser
     case proxy
     case connectivity
     case ipv6
@@ -23,6 +25,8 @@ enum ClaudeEnvCheckID: String, CaseIterable, Identifiable, Codable, Sendable {
         case .webrtc: "dot.radiowaves.left.and.right"
         case .timezone: "clock.badge.checkmark"
         case .locale: "character.bubble.fill"
+        case .fonts: "textformat"
+        case .browser: "globe"
         case .proxy: "arrow.triangle.branch"
         case .connectivity: "bolt.horizontal.circle.fill"
         case .ipv6: "6.circle.fill"
@@ -58,6 +62,10 @@ struct ClaudeIPInfo: Codable, Sendable, Equatable {
     var org: String?
     var isp: String?
     var timezone: String?
+    /// 三家 IP 情报源各自判断的出口国家，用于交叉核对。
+    var cloudflareCountryCode: String?
+    var ipwhoCountryCode: String?
+    var proxycheckCountryCode: String?
 }
 
 enum ClaudeNetworkType: String, Codable, Sendable {
@@ -118,6 +126,26 @@ struct ClaudeSystemInfo: Codable, Sendable, Equatable {
     var systemProxyEnabled: Bool
     var vpnInterfaces: [String]
     var ipv6Addresses: [String]
+    var defaultBrowser: String?
+    var defaultBrowserBundleID: String?
+}
+
+extension ClaudeSystemInfo {
+    /// 常见国产浏览器（含 macOS 客户端）的标识关键词。
+    nonisolated static let domesticBrowserKeywords = [
+        "qqbrowser", "qq浏览器", "mqqbrowser", "quark", "夸克", "ucbrowser", "ucweb", // i18n-allow: 浏览器标识关键词
+        "qihoo", "360se", "360ee", "360浏览器", "sogou", "搜狗", "baidu", "百度", // i18n-allow: 浏览器标识关键词
+        "2345", "lbbrowser", "liebao", "猎豹", "maxthon", "遨游", "micromessenger", "微信", // i18n-allow: 浏览器标识关键词
+    ]
+
+    nonisolated var isDomesticBrowser: Bool {
+        let haystack = [defaultBrowser, defaultBrowserBundleID]
+            .compactMap { $0 }
+            .joined(separator: " ")
+            .lowercased()
+        guard !haystack.isEmpty else { return false }
+        return Self.domesticBrowserKeywords.contains { haystack.contains($0) }
+    }
 }
 
 struct ClaudeConnectivityInfo: Codable, Sendable, Equatable {
@@ -276,25 +304,37 @@ enum ClaudeEnvironmentScoring {
         var earned = 0
         var available = 0
 
-        // 时区 30
+        // 时区 25
         if let ipTimezone = report.ip?.timezone,
            let ipOffset = TimeZone(identifier: ipTimezone)?.secondsFromGMT(for: report.generatedAt) {
-            available += 30
+            available += 25
             if report.system.timezone == ipTimezone {
-                earned += 30
+                earned += 25
             } else if report.system.utcOffsetSeconds == ipOffset {
-                earned += 18
+                earned += 15
             }
         }
 
-        // 语言 / 地区 30
+        // 语言 / 地区 20
         if let ipCountry = report.ip?.countryCode, !ipCountry.isEmpty {
-            available += 30
+            available += 20
             let region = report.system.regionCode?.uppercased()
             if region == ipCountry.uppercased() {
-                earned += 30
+                earned += 20
             } else if let primary = report.system.languages.first, !primary.lowercased().hasPrefix("zh") {
-                earned += 12
+                earned += 8
+            }
+        }
+
+        // 字体指纹 12
+        available += 12
+        earned += fontFingerprintPoints(fonts: report.system.vendorFonts, ipCountry: report.ip?.countryCode)
+
+        // 默认浏览器 8（读不到默认浏览器时不参与）
+        if report.system.defaultBrowser != nil {
+            available += 8
+            if !report.system.isDomesticBrowser {
+                earned += 8
             }
         }
 
@@ -304,13 +344,50 @@ enum ClaudeEnvironmentScoring {
             earned += dns.score
         }
 
-        // WebRTC / STUN 20
+        // WebRTC / STUN 15
         if let webrtc = report.webrtc, webrtc.mappedIP != nil {
-            available += 20
-            earned += webrtc.score
+            available += 15
+            earned += webrtc.score * 15 / 20
         }
 
         guard available >= 60 else { return (nil, available) }
         return (Int((Double(earned) / Double(available) * 100).rounded()), available)
+    }
+
+    /// 国产厂商字体是较弱的中文环境指纹：出口在中国时不算冲突，出口在外时扣分。
+    nonisolated static func fontFingerprintPoints(fonts: [String], ipCountry: String?) -> Int {
+        guard !fonts.isEmpty else { return 12 }
+        guard let country = ipCountry?.uppercased(), !country.isEmpty else { return 12 }
+        if country == "CN" { return 12 }
+        return fonts.count >= 2 ? 0 : 6
+    }
+
+    /// 公网 IPv6 判定，排除回环、ULA、链路/站点本地、文档地址和 IPv4 映射的私有地址。
+    nonisolated static func isPublicIPv6(_ address: String) -> Bool {
+        var raw = in6_addr()
+        guard inet_pton(AF_INET6, address, &raw) == 1 else { return false }
+        let bytes = withUnsafeBytes(of: raw) { Array($0) }
+        guard bytes.count == 16 else { return false }
+        if bytes.dropLast().allSatisfy({ $0 == 0 }) { return false }
+        if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF {
+            return isPublicIPv4([bytes[12], bytes[13], bytes[14], bytes[15]])
+        }
+        if bytes[0] & 0xFE == 0xFC { return false }
+        if bytes[0] == 0xFE, bytes[1] & 0xC0 == 0x80 { return false }
+        if bytes[0] == 0xFE, bytes[1] & 0xC0 == 0xC0 { return false }
+        if bytes[0] == 0x20, bytes[1] == 0x01, bytes[2] == 0x0D, bytes[3] == 0xB8 { return false }
+        return true
+    }
+
+    nonisolated static func isPublicIPv4(_ bytes: [UInt8]) -> Bool {
+        guard bytes.count == 4 else { return false }
+        let a = bytes[0]
+        let b = bytes[1]
+        if a == 0 || a == 10 || a == 127 { return false }
+        if a == 172, (16...31).contains(b) { return false }
+        if a == 192, b == 168 { return false }
+        if a == 169, b == 254 { return false }
+        if a == 100, (64...127).contains(b) { return false }
+        return true
     }
 }
