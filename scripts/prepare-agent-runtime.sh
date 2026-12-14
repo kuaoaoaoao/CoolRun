@@ -39,6 +39,17 @@ echo "📌 运行时版本: $VERSION"
 
 WHEEL="$CACHE/$PKG_NAME-$VERSION.whl"
 
+# 只判断「文件存在」不够：上次下载中断会留下一个没有中央目录的残包，
+# 下次打完整版会一直复用它，直到 unzip 报错。这里先验证 zip 完整性。
+is_valid_wheel() {
+  [ -f "$1" ] && unzip -tqq "$1" >/dev/null 2>&1
+}
+
+if [ -f "$WHEEL" ] && ! is_valid_wheel "$WHEEL"; then
+  echo "⚠️  缓存文件不完整（可能是上次下载中断），重新下载: $(basename "$WHEEL")"
+  rm -f "$WHEEL"
+fi
+
 if [ ! -f "$WHEEL" ]; then
   echo "⬇️  下载 wheel（约 90 MB）…"
   URL=$(curl -fsSL "https://pypi.org/pypi/$PKG_NAME/$VERSION/json" \
@@ -55,7 +66,16 @@ for entry in data["urls"]:
     echo "❌ 这个版本没有 arm64 macOS 的 wheel"
     exit 1
   fi
-  curl -fL --progress-bar -o "$WHEEL" "$URL"
+  # 先写临时文件，验证通过后再改名，避免中断留下半个 wheel。
+  TMP_WHEEL="$WHEEL.part"
+  rm -f "$TMP_WHEEL"
+  curl -fL --retry 3 --retry-delay 2 --progress-bar -o "$TMP_WHEEL" "$URL"
+  if ! is_valid_wheel "$TMP_WHEEL"; then
+    rm -f "$TMP_WHEEL"
+    echo "❌ 下载的 wheel 不完整，请检查网络或代理后重试"
+    exit 1
+  fi
+  mv "$TMP_WHEEL" "$WHEEL"
 else
   echo "✅ 复用缓存: $WHEEL"
 fi
@@ -72,7 +92,11 @@ fi
 if [ ! -x "$CACHE/deepseek-harness-sdk-runtime" ]; then
   echo "📦 解包…"
   rm -rf "$CACHE/unpacked"
-  unzip -oq "$WHEEL" -d "$CACHE/unpacked"
+  if ! unzip -oq "$WHEEL" -d "$CACHE/unpacked"; then
+    rm -rf "$CACHE/unpacked" "$WHEEL"
+    echo "❌ 解包失败：$(basename "$WHEEL") 已删除，请重新运行本脚本"
+    exit 1
+  fi
   # wheel 里的文件名带平台后缀，例如 deepseek-harness-sdk-runtime-macos-arm64，
   # 而 app 里认的是无后缀的 deepseek-harness-sdk-runtime，所以要挑出主程序改名。
   RUNTIME=$(find "$CACHE/unpacked" -name "deepseek-harness-sdk-runtime*" -type f \
