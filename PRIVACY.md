@@ -8,6 +8,7 @@ CoolRun 以本地处理为默认原则。系统指标、诊断摘要、生日、
 
 - 系统监控：CPU、内存、磁盘、电池、网络、温度和进程信息只在当前 Mac 采样和展示。
 - Mac 诊断：睡眠与网络诊断只在本机保存有上限的摘要，不保存原始电源日志、浏览历史或数据包。System Data 与应用残留扫描只读取约定的本机目录，不读取文件内容；残留清理仅在用户选择并二次确认后移入废纸篓，不提供永久删除回退。
+- Claude 环境体检仅按需运行。面板在本机保存最近一次报告、上次评分、各项前次状态和复检时间，包括出口地址、DNS 解析器、STUN 映射和系统环境。手动检测会识别 Claude Code 用户配置中的接口类型，匹配 CC Switch 时只读汇总近 7 天的 Claude 代理请求，不读取会话正文。AI 解读与 Agent 工具使用精简摘要，不包含 IP 地址、代理凭据、网关地址或 CC Switch 请求统计。
 - 日历：生日、倒数日和应用设置保存在 `UserDefaults`。使用带有 iCloud 能力的签名构建时，部分轻量数据可以通过用户自己的 iCloud KVS 同步。
 - 英语学习：学习进度和自定义教材保存在 Application Support 目录。
 - 金价：历史行情、预测记录、交易流水和持仓输入保存在本机。
@@ -27,6 +28,7 @@ CoolRun 以本地处理为默认原则。系统指标、诊断摘要、生日、
 | 市场背景 | `news.google.com`、`home.treasury.gov` | 公开新闻标题和美国国债收益率 |
 | AI 助手 | 用户配置的模型接口 | 处理对话与已授权工具返回的相关数据 |
 | 网络诊断 | `1.1.1.1`、`www.apple.com`、`captive.apple.com` | 用户主动运行诊断时检查外网、DNS 和 HTTPS 连通性 |
+| Claude 环境体检 | Cloudflare、ipwho.is、proxycheck.io、bash.ws、Google STUN、claude.ai、api.anthropic.com | 检测出口、DNS、STUN 与官方域名响应。第三方可见网络来源，bash.ws 可见 DNS 解析器。匹配 CC Switch 时面板还会请求本机回环健康接口。单项复检 DNS 或 STUN 会同时核对出口和 IP 信誉。 |
 | 更新检查 | `api.github.com` | 读取 CoolRun 最新 Release |
 | 可选匿名统计 | 配置的 PostHog 主机 | 仅在用户主动开启且构建者配置令牌后发送允许列表中的产品事件 |
 

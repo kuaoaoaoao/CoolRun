@@ -80,8 +80,8 @@ extension AgentRecipe {
             symbol: "shield.lefthalf.filled",
             prompt: """
             帮我检查当前 Mac 的 Claude 使用环境。先调用 claude_env_snapshot 读取出口 IP、\
-            IP 纯净度、DNS 泄漏、WebRTC/STUN、时区/语言、代理覆盖和连通性，再用表格按风险从高到低总结。\
-            对每个高风险项调用 claude_env_guidance 拿到清理步骤，命令要能直接复制。\
+            IP 纯净度、DNS 地区、STUN、时区/语言、代理线索和官方域名响应，再用表格按风险从高到低总结。\
+            按需调用 claude_env_guidance。不要仅凭 DNS 地区差异判断泄漏，也不要凭 HTTP 状态判断账号或模型可用性。\
             最后说明这些是启发式判断，不代表 Anthropic 官方结论。
             """,
             requiredTools: ["claude_env_snapshot", "claude_env_guidance"],

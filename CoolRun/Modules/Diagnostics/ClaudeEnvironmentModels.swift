@@ -102,6 +102,10 @@ struct ClaudeDNSResolver: Codable, Sendable, Equatable, Identifiable {
 struct ClaudeDNSLeakInfo: Codable, Sendable, Equatable {
     var egressIP: String?
     var resolvers: [ClaudeDNSResolver]
+    var countryCounts: [String: Int] {
+        Dictionary(grouping: resolvers, by: { $0.countryCode?.uppercased() ?? "?" }).mapValues(\.count)
+    }
+
     var leaked: Bool
     var score: Int
 }
@@ -131,6 +135,10 @@ struct ClaudeSystemInfo: Codable, Sendable, Equatable {
 }
 
 extension ClaudeSystemInfo {
+    nonisolated var hasProxySettings: Bool {
+        systemProxyEnabled || proxyEnvironment.keys.contains { $0.lowercased() != "no_proxy" }
+    }
+
     /// 常见国产浏览器（含 macOS 客户端）的标识关键词。
     nonisolated static let domesticBrowserKeywords = [
         "qqbrowser", "qq浏览器", "mqqbrowser", "quark", "夸克", "ucbrowser", "ucweb", // i18n-allow: 浏览器标识关键词
@@ -153,6 +161,34 @@ struct ClaudeConnectivityInfo: Codable, Sendable, Equatable {
     var claudeAILatencyMilliseconds: Double?
     var apiReachable: Bool?
     var apiLatencyMilliseconds: Double?
+    var webStatus: Int?
+    var apiStatus: Int?
+    var webFailure: Failure?
+    var apiFailure: Failure?
+
+    enum Failure: String, Codable, Sendable {
+        case dns, tls, timeout, network
+
+        nonisolated init(_ error: Error) {
+            switch (error as? URLError)?.code {
+            case .cannotFindHost, .dnsLookupFailed: self = .dns
+            case .secureConnectionFailed, .serverCertificateUntrusted, .serverCertificateHasUnknownRoot,
+                 .serverCertificateHasBadDate, .serverCertificateNotYetValid, .clientCertificateRejected,
+                 .clientCertificateRequired: self = .tls
+            case .timedOut: self = .timeout
+            default: self = .network
+            }
+        }
+    }
+
+    nonisolated var state: ClaudeEnvState {
+        let codes = [webStatus, apiStatus].compactMap { $0 }
+        if codes.isEmpty {
+            return webFailure != nil || apiFailure != nil ? .risk : .unavailable
+        }
+        if codes.contains(where: { $0 >= 500 }) { return .risk }
+        return codes.count == 2 && codes.allSatisfy { (200..<300).contains($0) } ? .ok : .warning
+    }
 }
 
 struct ClaudeEnvironmentScores: Codable, Sendable, Equatable {
@@ -174,6 +210,77 @@ struct ClaudeEnvironmentReport: Codable, Sendable {
     var connectivity: ClaudeConnectivityInfo?
     var scores: ClaudeEnvironmentScores
     var errors: [String]
+    var gateway: ClaudeLocalGateway?
+    var previousScores: ClaudeEnvironmentScores?
+    var reviews: [String: ClaudeReview]?
+}
+
+enum ClaudeRecheck: Equatable, Sendable {
+    case check(ClaudeEnvCheckID)
+    case gateway
+
+    var key: String {
+        switch self {
+        case .gateway: "gateway"
+        case .check(let id): id.rawValue
+        }
+    }
+
+    var refreshesExit: Bool {
+        switch self {
+        case .check(.ip), .check(.purity), .check(.dns), .check(.webrtc): true
+        default: false
+        }
+    }
+}
+
+struct ClaudeReview: Codable, Sendable {
+    let previous: ClaudeEnvState?
+    let checkedAt: Date
+}
+
+extension ClaudeEnvironmentReport {
+    // Keep a single comparison per item. Never retain previous raw addresses or gateway logs.
+    mutating func compare(with old: Self, target: ClaudeRecheck?, at date: Date) {
+        var changes = target == nil ? [:] : (reviews ?? [:])
+        let previous = Dictionary(uniqueKeysWithValues: old.checks(lang: .english).map { ($0.id, $0.state) })
+        for item in checks(lang: .english) {
+            let refreshed = target == nil || target == .check(item.id)
+                || (target?.refreshesExit == true && (item.id == .ip || item.id == .purity))
+            if refreshed {
+                changes[item.id.rawValue] = ClaudeReview(previous: previous[item.id], checkedAt: date)
+            } else if item.state != previous[item.id] {
+                // If only the comparison baseline changed, we did not re-test the dependent item.
+                changes.removeValue(forKey: item.id.rawValue)
+            }
+        }
+        if target == nil || target == .gateway {
+            changes[ClaudeRecheck.gateway.key] = ClaudeReview(previous: old.gateway?.healthState, checkedAt: date)
+        }
+        reviews = changes
+        if let target, target != .gateway && target != .check(.connectivity) {
+            updateConsistency()
+        }
+        if target == nil || scores != old.scores { previousScores = old.scores }
+    }
+
+    mutating func updateExit(_ newIP: ClaudeIPInfo?, purity newPurity: ClaudePurityInfo?) {
+        if newIP == nil || ip?.address != newIP?.address || ip?.countryCode != newIP?.countryCode {
+            dns = nil
+            webrtc = nil
+            reviews?.removeValue(forKey: ClaudeEnvCheckID.dns.rawValue)
+            reviews?.removeValue(forKey: ClaudeEnvCheckID.webrtc.rawValue)
+        }
+        ip = newIP
+        purity = newPurity
+        scores.purity = newPurity?.score
+    }
+
+    mutating func updateConsistency() {
+        let result = ClaudeEnvironmentScoring.consistencyScore(report: self)
+        scores.consistency = result.score
+        scores.consistencyCoverage = result.coverage
+    }
 }
 
 // MARK: - Anthropic 支持地区
@@ -281,7 +388,8 @@ enum ClaudeEnvironmentScoring {
         egressCountryCode: String?
     ) -> (score: Int, leaked: Bool) {
         guard !resolvers.isEmpty else { return (0, false) }
-        let egress = egressCountryCode?.uppercased()
+        guard let egress = egressCountryCode?.uppercased(), !egress.isEmpty,
+              resolvers.contains(where: { $0.countryCode?.isEmpty == false }) else { return (0, false) }
         let mismatched = resolvers.filter { resolver in
             guard let code = resolver.countryCode?.uppercased(), !code.isEmpty else { return false }
             return code != egress
@@ -306,7 +414,7 @@ enum ClaudeEnvironmentScoring {
 
         // 时区 25
         if let ipTimezone = report.ip?.timezone,
-           let ipOffset = TimeZone(identifier: ipTimezone)?.secondsFromGMT(for: report.generatedAt) {
+           let ipOffset = TimeZone(identifier: ipTimezone)?.secondsFromGMT(for: report.reviews?[ClaudeEnvCheckID.timezone.rawValue]?.checkedAt ?? report.generatedAt) {
             available += 25
             if report.system.timezone == ipTimezone {
                 earned += 25
@@ -339,7 +447,8 @@ enum ClaudeEnvironmentScoring {
         }
 
         // DNS 20
-        if let dns = report.dns {
+        if let dns = report.dns, report.ip?.countryCode.isEmpty == false,
+           dns.resolvers.contains(where: { $0.countryCode?.isEmpty == false }) {
             available += 20
             earned += dns.score
         }

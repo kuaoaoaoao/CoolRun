@@ -9,6 +9,8 @@ final class ClaudeEnvironmentViewModel {
     private(set) var report: ClaudeEnvironmentReport?
     private(set) var isScanning = false
     private(set) var progressText: String?
+    private(set) var rechecking: ClaudeRecheck?
+    var isBusy: Bool { isScanning || rechecking != nil }
     var lastError: String?
 
     @ObservationIgnored private let store = ClaudeEnvironmentStore.shared
@@ -17,8 +19,19 @@ final class ClaudeEnvironmentViewModel {
         report = store.load()
     }
 
+    func recheck(_ target: ClaudeRecheck) {
+        guard !isBusy, let old = report else { return }
+        rechecking = target
+        Task {
+            let updated = await ClaudeEnvironmentService.recheck(target, in: old)
+            report = updated
+            store.save(updated)
+            rechecking = nil
+        }
+    }
+
     func scan() {
-        guard !isScanning else { return }
+        guard !isBusy else { return }
         isScanning = true
         progressText = LocalizedString.l(
             AppSettings.shared.language,
@@ -27,10 +40,13 @@ final class ClaudeEnvironmentViewModel {
         lastError = nil
 
         Task { [weak self] in
-            let report = await ClaudeEnvironmentService.run { [weak self] text in
+            async let gateway = ClaudeLocalGateway.inspect()
+            var report = await ClaudeEnvironmentService.run { [weak self] text in
                 self?.progressText = text
             }
             guard let self else { return }
+            report.gateway = await gateway
+            if let old = self.report { report.compare(with: old, target: nil, at: report.generatedAt) }
             self.report = report
             self.store.save(report)
             self.isScanning = false
@@ -57,7 +73,14 @@ final class ClaudeEnvironmentStore {
         guard let data = try? Data(contentsOf: fileURL) else { return nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try? decoder.decode(ClaudeEnvironmentReport.self, from: data)
+        guard var report = try? decoder.decode(ClaudeEnvironmentReport.self, from: data) else { return nil }
+        // A partial refresh can save an older report again. Drop legacy proxy values and LAN addresses first.
+        report.system.proxyEnvironment = report.system.proxyEnvironment.mapValues { _ in "" }
+        report.webrtc?.localAddresses = []
+        report.system.vpnInterfaces = report.system.vpnInterfaces.map { name in
+            name.contains(".") || name.contains(":") ? "tunnel" : name
+        }
+        return report
     }
 
     func save(_ report: ClaudeEnvironmentReport) {

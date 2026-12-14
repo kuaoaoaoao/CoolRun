@@ -7,14 +7,30 @@ struct ClaudeEnvironmentSectionView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var expanded: Set<ClaudeEnvCheckID> = []
     @State private var showsTutorials = false
+    @State private var showRequests = false
+    @State private var openError = false
 
     private let previewReport: ClaudeEnvironmentReport?
 
-    init(previewReport: ClaudeEnvironmentReport? = nil) {
+    init(previewReport: ClaudeEnvironmentReport? = nil, expandedCheck: ClaudeEnvCheckID? = nil, gatewayExpanded: Bool = false) {
         self.previewReport = previewReport
+        _expanded = State(initialValue: expandedCheck.map { [$0] } ?? [])
+        _showRequests = State(initialValue: gatewayExpanded)
     }
 
     private var lang: AppLanguage { settings.language }
+
+    private var timestamp: Date.FormatStyle {
+        Date.FormatStyle(date: .abbreviated, time: .shortened, locale: lang.locale)
+    }
+
+    private var dayLabel: String {
+        ClaudeEnvironmentCopy.text(lang, en: "24 h", zh: "24 小时", ja: "24 時間", ko: "24시간")
+    }
+
+    private var weekLabel: String {
+        ClaudeEnvironmentCopy.text(lang, en: "7 d", zh: "7 天", ja: "7 日", ko: "7일")
+    }
 
     var body: some View {
         ScrollView {
@@ -31,6 +47,9 @@ struct ClaudeEnvironmentSectionView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
+        }
+        .alert(ClaudeEnvironmentCopy.text(lang, en: "Could not open the app or settings. Open it manually and follow the steps.", zh: "无法打开应用或设置，请按步骤手动打开。", ja: "開けませんでした。手順に従って手動で開いてください。", ko: "열 수 없습니다. 안내에 따라 직접 열어 주세요."), isPresented: $openError) {
+            Button(ClaudeEnvironmentCopy.text(lang, en: "OK", zh: "知道了", ja: "OK", ko: "확인")) {}
         }
         .sheet(isPresented: $showsTutorials) {
             ClaudeEnvironmentTutorialSheet(lang: lang)
@@ -50,7 +69,9 @@ struct ClaudeEnvironmentSectionView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ClaudeEnvironmentCopy.text(lang, en: "Claude Environment", zh: "Claude 环境体检", ja: "Claude 環境チェック", ko: "Claude 환경 점검"))
                     .font(.subheadline.weight(.bold))
-                Text(ClaudeEnvironmentCopy.text(lang, en: "On demand · stays on this Mac", zh: "按需检测 · 结果只在本机", ja: "オンデマンド · この Mac 内のみ", ko: "필요할 때 실행 · 이 Mac에만 저장"))
+                Text((previewReport ?? model.report).map {
+                    ClaudeEnvironmentCopy.text(lang, en: "Full scan", zh: "完整检测", ja: "全体検査", ko: "전체 검사") + " · " + $0.generatedAt.formatted(timestamp)
+                } ?? ClaudeEnvironmentCopy.text(lang, en: "Manual check", zh: "仅手动检测", ja: "手動チェック", ko: "수동 검사"))
                     .font(.caption2)
                     .foregroundStyle(AppTheme.textSecondary(colorScheme))
             }
@@ -64,7 +85,7 @@ struct ClaudeEnvironmentSectionView: View {
                     .font(.system(size: 12, weight: .medium))
             }
             .buttonStyle(.borderless)
-            .disabled(model.isScanning)
+            .disabled(model.isBusy)
             .help(ClaudeEnvironmentCopy.text(lang, en: "Run again", zh: "重新检测", ja: "再実行", ko: "다시 검사"))
             .accessibilityLabel(ClaudeEnvironmentCopy.text(lang, en: "Run check again", zh: "重新检测", ja: "再チェック", ko: "다시 검사"))
         }
@@ -85,10 +106,10 @@ struct ClaudeEnvironmentSectionView: View {
 
             Text(ClaudeEnvironmentCopy.text(
                 lang,
-                en: "Exit IP, IP purity, DNS leak, WebRTC/STUN, timezone, language, vendor fonts, default browser and proxy coverage. Nothing runs in the background.",
-                zh: "出口 IP、IP 纯净度、DNS 泄漏、WebRTC/STUN、时区、语言、厂商字体、默认浏览器和代理覆盖。不会后台扫描。",
-                ja: "出口 IP、IP 純度、DNS リーク、WebRTC/STUN、タイムゾーン、言語、ベンダーフォント、既定のブラウザ、プロキシ範囲を確認します。バックグラウンドでは動きません。",
-                ko: "출구 IP, IP 순도, DNS 누출, WebRTC/STUN, 시간대, 언어, 제조사 글꼴, 기본 브라우저, 프록시 범위를 확인합니다. 백그라운드에서는 실행되지 않습니다."
+                en: "Check network and official endpoints. Read the Claude Code user endpoint and, for CC Switch, local health and 7-day request counts. No model call.",
+                zh: "检查网络和官方域名，识别 Claude Code 用户配置。使用 CC Switch 时读取本机健康状态和近 7 天请求统计，不调用模型。",
+                ja: "ネットワークと公式サイト、Claude Code のユーザー設定を確認。CC Switch 利用時はローカルの稼働状況と 7 日間の統計を確認します。モデル呼び出しはありません。",
+                ko: "네트워크, 공식 도메인 및 Claude Code 사용자 설정을 확인합니다. CC Switch 사용 시 로컬 상태와 7일 통계를 읽습니다. 모델 호출은 없습니다."
             ))
             .font(.system(size: 11))
             .foregroundStyle(AppTheme.textSecondary(colorScheme))
@@ -162,23 +183,29 @@ struct ClaudeEnvironmentSectionView: View {
         let verdict = report.verdict(lang: lang)
         let checks = report.checks(lang: lang)
 
+        gatewayCard(report.gateway ?? ClaudeLocalGateway(route: .unknown), report: report)
+
         verdictCard(verdict)
 
         HStack(alignment: .top, spacing: 8) {
             scoreTile(
                 title: ClaudeEnvironmentCopy.text(lang, en: "IP purity", zh: "IP 纯净度", ja: "IP 純度", ko: "IP 순도"),
-                value: report.scores.purity
+                value: report.scores.purity,
+                previous: report.previousScores?.purity,
+                footnote: report.purity.map { ClaudeEnvironmentCopy.networkTypeName($0.networkType, lang: lang) }
             )
             scoreTile(
                 title: ClaudeEnvironmentCopy.text(lang, en: "Consistency", zh: "环境一致性", ja: "一貫性", ko: "일관성"),
                 value: report.scores.consistency,
+                previous: report.previousScores?.consistency,
+                previousCoverage: report.previousScores?.consistencyCoverage,
                 footnote: consistencyCoverageNote(report)
             )
         }
 
         VStack(spacing: 0) {
             ForEach(Array(checks.enumerated()), id: \.element.id) { index, check in
-                checkRow(check)
+                checkRow(check, report: report)
                 if index < checks.count - 1 {
                     Divider().opacity(0.35).padding(.leading, 34)
                 }
@@ -187,6 +214,7 @@ struct ClaudeEnvironmentSectionView: View {
         .appCardSurface(cornerRadius: 12, showsShadow: false)
 
         actionRow(report)
+            .disabled(model.isBusy)
 
         Text(ClaudeEnvironmentCopy.text(
             lang,
@@ -200,6 +228,112 @@ struct ClaudeEnvironmentSectionView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 6)
+    }
+
+    private func gatewayCard(_ gateway: ClaudeLocalGateway, report: ClaudeEnvironmentReport) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Button {
+                showRequests.toggle()
+            } label: {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Label("Claude Code", systemImage: "terminal")
+                            .font(.system(size: 11, weight: .semibold))
+                        Spacer(minLength: 4)
+                        Text(routeLabel(gateway))
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(gateway.healthy.map { $0 ? AppTheme.healthy : AppTheme.warning } ?? AppTheme.textSecondary(colorScheme))
+                            .multilineTextAlignment(.trailing)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack(spacing: 8) {
+                        Image(systemName: showRequests ? "chevron.down" : "chevron.right")
+                            .foregroundStyle(.secondary)
+                        if gateway.route == .ccSwitch {
+                            Text(ClaudeEnvironmentCopy.text(lang, en: "Success", zh: "成功率", ja: "成功率", ko: "성공률"))
+                            Spacer(minLength: 0)
+                            Text(dayLabel + "  " + percentage(gateway.day))
+                            Text(weekLabel + "  " + percentage(gateway.week))
+                        } else {
+                            Text(ClaudeEnvironmentCopy.text(lang, en: "Check user settings", zh: "核对用户配置", ja: "ユーザー設定を確認", ko: "사용자 설정 확인"))
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .monospacedDigit()
+                    .frame(minHeight: 20)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showRequests
+                ? ClaudeEnvironmentCopy.text(lang, en: "Expanded", zh: "已展开", ja: "展開中", ko: "펼침")
+                : ClaudeEnvironmentCopy.text(lang, en: "Collapsed", zh: "已折叠", ja: "折りたたみ", ko: "접힘"))
+            if showRequests {
+                Divider()
+                if let port = gateway.port {
+                    Text(ClaudeEnvironmentCopy.text(lang, en: "Configured local port", zh: "用户配置的本机端口", ja: "設定されたローカルポート", ko: "설정된 로컬 포트") + "  " + String(port))
+                        .monospacedDigit()
+                }
+                if gateway.route == .ccSwitch {
+                    requestDetails(dayLabel, gateway.day)
+                    requestDetails(weekLabel, gateway.week)
+                    if let last = gateway.week?.latest {
+                        Text(ClaudeEnvironmentCopy.text(lang, en: "Last request", zh: "最近请求", ja: "最終リクエスト", ko: "최근 요청") + "  " + last.formatted(timestamp))
+                    }
+                    if let last = gateway.week?.lastFailure {
+                        Text(ClaudeEnvironmentCopy.text(lang, en: "Last non-2xx", zh: "最近非 2xx 响应", ja: "最後の 2xx 以外の応答", ko: "마지막 2xx 외 응답") + "  " + last.formatted(timestamp))
+                    }
+                    Text(ClaudeEnvironmentCopy.text(lang, en: "Success requires 2xx with output. Retries count separately.", zh: "返回 2xx 且有输出才算成功，重试单独计数。", ja: "出力のある 2xx を成功とし、再試行も含みます。", ko: "출력이 있는 2xx만 성공으로 계산하며 재시도도 포함합니다."))
+                        .foregroundStyle(.secondary)
+                }
+                guidance(gateway.guidance(lang))
+                controls(.gateway, state: gateway.healthState, report: report)
+            }
+        }
+        .font(.system(size: 10))
+        .padding(10)
+        .appCardSurface(cornerRadius: 11, showsShadow: false)
+    }
+
+    private func routeLabel(_ gateway: ClaudeLocalGateway) -> String {
+        switch gateway.route {
+        case .ccSwitch:
+            let health = gateway.healthy == true
+                ? ClaudeEnvironmentCopy.text(lang, en: "Local service OK", zh: "本机服务正常", ja: "ローカル正常", ko: "로컬 정상")
+                : ClaudeEnvironmentCopy.text(lang, en: "Health unconfirmed", zh: "健康检查未通过", ja: "稼働未確認", ko: "상태 미확인")
+            return "CC Switch · " + health
+        case .standard:
+            return ClaudeEnvironmentCopy.text(lang, en: "Default user endpoint", zh: "用户配置 · 默认接口", ja: "既定の接続先", ko: "기본 엔드포인트")
+        case .custom:
+            return ClaudeEnvironmentCopy.text(lang, en: "Custom · untested", zh: "自定义接口 · 未探测", ja: "カスタム · 未確認", ko: "사용자 지정 · 미확인")
+        case .local:
+            return ClaudeEnvironmentCopy.text(lang, en: "Local · untested", zh: "本地接口 · 未探测", ja: "ローカル · 未確認", ko: "로컬 · 미확인")
+        case .unknown:
+            return ClaudeEnvironmentCopy.text(lang, en: "User settings unavailable", zh: "未读取到用户配置", ja: "設定を取得できません", ko: "설정 확인 불가")
+        }
+    }
+
+    private func percentage(_ stats: ClaudeRequestStats?) -> String {
+        stats?.successRate.map { String(format: "%.1f%%", $0) } ?? "—"
+    }
+
+    @ViewBuilder
+    private func requestDetails(_ period: String, _ stats: ClaudeRequestStats?) -> some View {
+        if let stats, stats.total > 0 {
+            let errors = stats.failures.sorted { $0.key < $1.key }.map { "HTTP \($0.key) × \($0.value)" }
+            let empty = stats.total - stats.withOutput - stats.failures.values.reduce(0, +)
+            let emptyLabel = ClaudeEnvironmentCopy.text(lang, en: "No output", zh: "无输出", ja: "出力なし", ko: "출력 없음")
+            let details = errors + (empty > 0 ? ["\(emptyLabel) × \(empty)"] : [])
+            Text(([period, "\(stats.withOutput)/\(stats.total)"] + details).joined(separator: " · "))
+                .monospacedDigit()
+            if let mean = stats.meanFirstTokenMS {
+                Text(ClaudeEnvironmentCopy.text(lang, en: "Mean first token", zh: "平均首字耗时", ja: "初回トークン平均", ko: "평균 첫 토큰 시간") + String(format: "  %.2f s", mean / 1000))
+            }
+        } else {
+            Text(period + "  " + (stats == nil
+                ? ClaudeEnvironmentCopy.text(lang, en: "Stats unavailable", zh: "统计不可用", ja: "統計を取得できません", ko: "통계 없음")
+                : ClaudeEnvironmentCopy.text(lang, en: "No requests", zh: "暂无请求", ja: "リクエストなし", ko: "요청 없음")))
+        }
     }
 
     private func verdictCard(_ verdict: ClaudeEnvironmentVerdict) -> some View {
@@ -227,7 +361,7 @@ struct ClaudeEnvironmentSectionView: View {
         }
     }
 
-    private func scoreTile(title: String, value: Int?, footnote: String? = nil) -> some View {
+    private func scoreTile(title: String, value: Int?, previous: Int?, previousCoverage: Int? = nil, footnote: String? = nil) -> some View {
         let tint = value.map(scoreColor) ?? Color.secondary
         return VStack(alignment: .leading, spacing: 6) {
             Text(title)
@@ -242,12 +376,18 @@ struct ClaudeEnvironmentSectionView: View {
                     .font(.system(size: 9))
                     .foregroundStyle(AppTheme.textSecondary(colorScheme))
             }
+            if let previous {
+                let suffix = previousCoverage.map { " · \($0)%" } ?? ""
+                Text(ClaudeEnvironmentCopy.text(lang, en: "Previous \(previous)", zh: "上次 \(previous)", ja: "前回 \(previous)", ko: "이전 \(previous)") + suffix)
+                    .font(.system(size: 9))
+                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
+            }
             ProgressView(value: Double(value ?? 0), total: 100)
                 .tint(tint)
                 .scaleEffect(x: 1, y: 0.65, anchor: .center)
             if let footnote {
                 Text(footnote)
-                    .font(.system(size: 8))
+                    .font(.system(size: 9))
                     .foregroundStyle(AppTheme.textSecondary(colorScheme))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -259,29 +399,29 @@ struct ClaudeEnvironmentSectionView: View {
 
     private func consistencyCoverageNote(_ report: ClaudeEnvironmentReport) -> String? {
         let coverage = report.scores.consistencyCoverage
-        guard report.scores.consistency != nil, coverage < 100 else { return nil }
         return ClaudeEnvironmentCopy.text(
             lang,
-            en: "Based on \(coverage)% of the weights",
-            zh: "仅覆盖 \(coverage)% 权重",
-            ja: "重みの \(coverage)% のみ反映",
-            ko: "가중치 \(coverage)%만 반영"
+            en: "Coverage \(coverage)%",
+            zh: "权重覆盖 \(coverage)%",
+            ja: "対象の重み \(coverage)%",
+            ko: "가중치 반영률 \(coverage)%"
         )
     }
 
-    private func checkRow(_ check: ClaudeEnvCheck) -> some View {
+    private func checkRow(_ check: ClaudeEnvCheck, report: ClaudeEnvironmentReport) -> some View {
         let isExpanded = expanded.contains(check.id)
-        let tint = color(for: check.state)
-        return Button {
-            withAnimation(.easeInOut(duration: 0.16)) {
-                if isExpanded {
-                    expanded.remove(check.id)
-                } else {
-                    expanded.insert(check.id)
+        let tint = check.isReference ? Color.secondary : color(for: check.state)
+        let review = report.reviews?[check.id.rawValue]
+        let badge = review.flatMap { prior in
+            check.state == .ok && (prior.previous == .warning || prior.previous == .risk)
+                ? prior.result(check.state, lang: lang) : nil
+        } ?? check.badge(lang)
+        return VStack(spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    if isExpanded { expanded.remove(check.id) } else { expanded.insert(check.id) }
                 }
-            }
-        } label: {
-            VStack(spacing: 0) {
+            } label: {
                 HStack(spacing: 8) {
                     Circle()
                         .fill(tint)
@@ -299,12 +439,14 @@ struct ClaudeEnvironmentSectionView: View {
                         Text(check.value)
                             .font(.system(size: 10))
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
 
                     Spacer(minLength: 4)
 
-                    Text(ClaudeEnvironmentCopy.stateName(check.state, lang: lang))
+                    Text(badge)
+                        .fixedSize()
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(tint)
                         .padding(.horizontal, 6)
@@ -318,40 +460,100 @@ struct ClaudeEnvironmentSectionView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
 
-                if isExpanded {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(check.detail)
-                            .font(.system(size: 10))
-                            .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                            .fixedSize(horizontal: false, vertical: true)
-                            .textSelection(.enabled)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
 
-                        if !check.fixSteps.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(ClaudeEnvironmentCopy.text(lang, en: "How to fix", zh: "怎么处理", ja: "対処方法", ko: "해결 방법"))
-                                    .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(AppTheme.textSecondary(colorScheme))
-                                ForEach(Array(check.fixSteps.enumerated()), id: \.offset) { index, step in
-                                    HStack(alignment: .top, spacing: 5) {
-                                        Text("\(index + 1).")
-                                            .font(.system(size: 9, weight: .semibold))
-                                            .foregroundStyle(AppTheme.accent)
-                                        Text(step)
-                                            .font(.system(size: 10))
-                                            .fixedSize(horizontal: false, vertical: true)
-                                            .textSelection(.enabled)
-                                    }
-                                }
-                            }
-                        }
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(check.detail)
+                        .font(.system(size: 10))
+                        .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    if check.state != .ok {
+                        guidance(check.fixSteps)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 9)
+                    controls(.check(check.id), state: check.state, report: report)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.bottom, 10)
+            }
+        }
+    }
+
+    private func guidance(_ steps: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(ClaudeEnvironmentCopy.text(lang, en: "Next steps", zh: "怎么处理", ja: "対処方法", ko: "해결 방법"))
+                .fontWeight(.semibold)
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(index + 1).").foregroundStyle(AppTheme.accent).monospacedDigit()
+                    Text(step).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
             }
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .font(.system(size: 10))
+    }
+
+    @ViewBuilder
+    private func controls(_ target: ClaudeRecheck, state: ClaudeEnvState, report: ClaudeEnvironmentReport) -> some View {
+        if let review = report.reviews?[target.key] {
+            let before = review.previous.flatMap { $0 == state ? nil : ClaudeEnvironmentCopy.stateName($0, lang: lang) + " → " } ?? ""
+            Text(before + review.result(state, lang: lang) + " · " + review.checkedAt.formatted(timestamp))
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if target.refreshesExit {
+            Text(ClaudeEnvironmentCopy.text(lang, en: "Includes exit IP and reputation. A new exit resets old DNS and STUN results.", zh: "同时核对出口和 IP 信誉。更换出口后，旧 DNS 和 STUN 结果会失效。", ja: "出口と IP 評価も確認します。出口変更時は古い DNS と STUN の結果を破棄します。", ko: "출구와 IP 평판도 확인합니다. 출구가 바뀌면 이전 DNS 및 STUN 결과는 초기화됩니다."))
+                .font(.system(size: 9))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { buttons(target) }.fixedSize()
+            VStack(alignment: .leading, spacing: 5) { buttons(target) }
+        }
+        .controlSize(.small)
+        .font(.system(size: 10))
+    }
+
+    @ViewBuilder
+    private func buttons(_ target: ClaudeRecheck) -> some View {
+        Button {
+            if previewReport == nil { model.recheck(target) }
+        } label: {
+            if model.rechecking == target {
+                Text(ClaudeEnvironmentCopy.text(lang, en: "Checking…", zh: "复检中…", ja: "確認中…", ko: "검사 중…"))
+            } else {
+                Label(ClaudeEnvironmentCopy.text(lang, en: "Recheck", zh: "单项复检", ja: "再確認", ko: "다시 검사"), systemImage: "arrow.clockwise")
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(model.isBusy)
+
+        switch target {
+        case .gateway:
+            destinationButton(.ccSwitch)
+        case .check(let id):
+            destinationButton(.forCheck(id))
+            if id == .proxy { destinationButton(.flClash) }
+            if id == .connectivity { destinationButton(.ccSwitch) }
+        }
+    }
+
+    @ViewBuilder
+    private func destinationButton(_ destination: ClaudeDestination) -> some View {
+        if let url = destination.url {
+            Button {
+                if !NSWorkspace.shared.open(url) { openError = true }
+            } label: {
+                Label(destination.label(lang), systemImage: "arrow.up.forward")
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     private func actionRow(_ report: ClaudeEnvironmentReport) -> some View {
@@ -389,7 +591,7 @@ struct ClaudeEnvironmentSectionView: View {
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
-            .help(ClaudeEnvironmentCopy.text(lang, en: "Cleanup guide", zh: "清理教程", ja: "掃除ガイド", ko: "정리 가이드"))
+            .help(ClaudeEnvironmentCopy.text(lang, en: "Troubleshooting", zh: "排查指南", ja: "掃除ガイド", ko: "정리 가이드"))
 
             Spacer()
         }
@@ -403,37 +605,14 @@ struct ClaudeEnvironmentSectionView: View {
     }
 
     private func agentPrompt(_ report: ClaudeEnvironmentReport) -> String {
-        var lines: [String] = []
-        lines.append("帮我解读这份 Claude 环境体检报告，按风险从高到低给出可执行的清理步骤。")  // i18n-allow: Agent 提示词
-        lines.append("不要重新运行 claude_env_snapshot，直接基于下面的报告分析。")  // i18n-allow: Agent 提示词
-        lines.append("这些是启发式判断，请在结论里说明不代表 Anthropic 官方判定。")  // i18n-allow: Agent 提示词
-        lines.append("")
-        lines.append("分数：IP 纯净度 \(report.scores.purity.map(String.init) ?? "未检测")/100，环境一致性 \(report.scores.consistency.map(String.init) ?? "未检测")/100。")  // i18n-allow: Agent 提示词
-        if let ip = report.ip {
-            lines.append("出口：\(redact(ip.address)) · \(ip.countryName) · \(ip.org ?? ip.isp ?? "未知") · \(ip.timezone ?? "时区未知")")  // i18n-allow: Agent 提示词
-        }
-        lines.append("系统：\(report.system.timezone) · \(report.system.regionCode ?? "?") · \(report.system.languages.first ?? "?")")  // i18n-allow: Agent 提示词
-        if let dns = report.dns {
-            lines.append("DNS：\(dns.leaked ? "有泄漏" : "与出口一致")，解析器国家 \(Set(dns.resolvers.compactMap { $0.countryCode }).sorted().joined(separator: "/"))")  // i18n-allow: Agent 提示词
-        }
-        if let webrtc = report.webrtc {
-            lines.append("STUN：映射 \(redact(webrtc.mappedIP ?? "未取到"))")  // i18n-allow: Agent 提示词
-        }
-        lines.append("代理：\(report.system.proxyEnvironment.keys.sorted().joined(separator: ", "))\(report.system.systemProxyEnabled ? " 系统代理" : "")\(report.system.vpnInterfaces.isEmpty ? "" : " VPN 网卡")")  // i18n-allow: Agent 提示词
-        lines.append("")
-        lines.append("检查项：")  // i18n-allow: Agent 提示词
-        for check in report.checks(lang: .chinese) {
-            lines.append("- \(ClaudeEnvironmentCopy.title(check.id, lang: .chinese))：\(ClaudeEnvironmentCopy.stateName(check.state, lang: .chinese)) — \(check.value)")  // i18n-allow: Agent 提示词
-        }
-        lines.append("")
-        lines.append("请给一份分步骤的清理清单，命令要能直接复制。不要执行任何命令，只给建议。")  // i18n-allow: Agent 提示词
-        return lines.joined(separator: "\n")
-    }
-
-    private func redact(_ ip: String) -> String {
-        let parts = ip.split(separator: ".")
-        guard parts.count == 4 else { return ip }
-        return "\(parts[0]).\(parts[1]).\(parts[2]).x"
+        let prompt = ClaudeEnvironmentCopy.text(
+            lang,
+            en: "Interpret this Claude check without running commands or scanning again. HTTP status alone cannot verify model access. DNS geography alone cannot prove a leak.",
+            zh: "请解读这份 Claude 体检摘要，优先给出可验证的建议。不要再次扫描或执行命令。官方域名的 HTTP 状态不能验证模型调用，跨地区 DNS 也不能单独证明泄漏。",
+            ja: "再スキャンやコマンド実行はせずに結果を解説してください。HTTP 応答だけでモデル利用、DNS の地域だけで漏洩は判断できません。",
+            ko: "명령 실행이나 재검사 없이 결과를 설명하세요. HTTP 상태만으로 모델 사용을, DNS 지역만으로 유출을 판단할 수 없습니다."
+        )
+        return prompt + "\n\n" + report.agentSummary()
     }
 
     // MARK: - 颜色
@@ -473,7 +652,7 @@ struct ClaudeEnvironmentTutorialSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(ClaudeEnvironmentCopy.text(lang, en: "Cleanup guide", zh: "Claude 环境清理教程", ja: "Claude 環境クリーンアップ", ko: "Claude 환경 정리 가이드"))
+                Text(ClaudeEnvironmentCopy.text(lang, en: "Troubleshooting", zh: "Claude 环境排查", ja: "Claude 環境の確認", ko: "Claude 환경 문제 해결"))
                     .font(.headline)
                 Spacer()
                 Button(ClaudeEnvironmentCopy.text(lang, en: "Done", zh: "完成", ja: "完了", ko: "완료")) {

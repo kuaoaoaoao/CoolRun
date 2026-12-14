@@ -175,7 +175,7 @@ sudo xattr -cr /Applications/CoolRun.app
 - 网络诊断：依次检查本地接口、默认路由、DNS、外网连通与 HTTPS，并提示 VPN 接口；不抓包、不保存浏览历史。
 - System Data 洞察：只读统计缓存、日志、应用支持、容器、开发文件和设备备份，展示大目录并支持在 Finder 中定位。
 - 应用残留：只列出符合严格规则的高置信度候选，删除前再次校验并要求确认，文件仅移入废纸篓；不永久删除。
-- Claude 环境体检：检查出口 IP、IP 纯净度、DNS 泄漏、WebRTC/STUN、时区与语言、代理覆盖和 Claude 连通性。按需运行，不会后台扫描；可由 Agent 解读并给出清理步骤。
+- Claude 环境体检支持手动检查官方域名响应、DNS 地区、STUN 出口和系统环境。识别到 CC Switch 后可查看本机健康状态、近 24 小时与 7 天的请求统计，以及上次评分。展开异常项可查看排查步骤、打开相应设置并单项复检。
 - 睡眠与网络诊断只保留有上限的本地摘要；原始系统日志、完整目录清单和文件内容不会保存。
 
 ### 今天与本地提醒
@@ -404,7 +404,7 @@ CoolRun
 - [当前版本更新总结](docs/release-summary.md)
 - [v4.2.0 面板模块自定义显隐](docs/release-v4.2.0.md)
 - [Mac 诊断与后续路线](docs/mac-diagnostics-roadmap.md)
-- [Claude 环境体检与清理教程](docs/claude-environment.md)
+- [Claude 环境体检与结果解读](docs/claude-environment.md)
 - 下一项计划：输出设备快速切换。
 - 后续计划：外接屏工作区快照与恢复。
 

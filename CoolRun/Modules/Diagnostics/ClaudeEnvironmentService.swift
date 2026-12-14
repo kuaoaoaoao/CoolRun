@@ -29,7 +29,7 @@ enum ClaudeEnvironmentService {
 
         progress(LocalizedString.l(
             AppSettings.shared.language,
-            en: "Checking DNS leak and WebRTC…", zh: "正在检测 DNS 泄漏与 WebRTC…", ja: "DNS リークと WebRTC を確認中…", ko: "DNS 누출과 WebRTC 확인 중…"
+            en: "Checking DNS and STUN…", zh: "正在检测 DNS 和 STUN…", ja: "DNS と STUN を確認中…", ko: "DNS 및 STUN 확인 중…"
         ))
         async let dnsTask = fetchDNSLeak(egressCountryCode: ip?.countryCode)
         async let webrtcTask = fetchWebRTC(httpIP: ip?.address)
@@ -53,9 +53,55 @@ enum ClaudeEnvironmentService {
             scores: ClaudeEnvironmentScores(purity: purity?.score, consistency: nil, consistencyCoverage: 0),
             errors: errors
         )
-        let consistency = ClaudeEnvironmentScoring.consistencyScore(report: report)
-        report.scores.consistency = consistency.score
-        report.scores.consistencyCoverage = consistency.coverage
+        report.updateConsistency()
+        return report
+    }
+
+    static func recheck(_ target: ClaudeRecheck, in old: ClaudeEnvironmentReport) async -> ClaudeEnvironmentReport {
+        var report = old
+        // DNS and STUN are relative to the current exit. Never compare a new sample with a stale exit.
+        if target.refreshesExit {
+            let lookup = await fetchIPInfo()
+            report.updateExit(lookup?.info, purity: lookup.flatMap { makePurity(ip: $0.info, check: $0.check) })
+            report.errors = lookup == nil ? [LocalizedString.l(AppSettings.shared.language,
+                en: "Exit IP lookup failed", zh: "出口 IP 查询失败", ja: "出口 IP の取得に失敗", ko: "출구 IP 조회 실패")] : []
+        }
+
+        switch target {
+        case .gateway:
+            report.gateway = await ClaudeLocalGateway.inspect()
+        case .check(.connectivity):
+            report.connectivity = await fetchConnectivity()
+        case .check(.ip), .check(.purity):
+            break
+        case .check(.dns):
+            report.dns = await fetchDNSLeak(egressCountryCode: report.ip?.countryCode)
+        case .check(.webrtc):
+            report.webrtc = await fetchWebRTC(httpIP: report.ip?.address)
+            report.system.ipv6Addresses = report.webrtc?.publicLocalAddresses ?? []
+        case .check(.timezone):
+            let zone = TimeZone.autoupdatingCurrent
+            report.system.timezone = zone.identifier
+            report.system.utcOffsetSeconds = zone.secondsFromGMT()
+        case .check(.locale):
+            report.system.localeIdentifier = Locale.autoupdatingCurrent.identifier
+            report.system.regionCode = Locale.autoupdatingCurrent.region?.identifier
+            report.system.languages = Locale.preferredLanguages
+        case .check(.fonts):
+            report.system.vendorFonts = vendorFonts()
+        case .check(.browser):
+            let browser = defaultBrowserApplication()
+            report.system.defaultBrowser = browser?.name
+            report.system.defaultBrowserBundleID = browser?.bundleID
+        case .check(.proxy):
+            report.system.proxyEnvironment = proxySettings()
+            report.system.systemProxyEnabled = systemProxyEnabled()
+            report.system.vpnInterfaces = localAddresses().vpn
+        case .check(.ipv6):
+            report.system.ipv6Addresses = localAddresses().publicIPv6
+            report.webrtc?.publicLocalAddresses = report.system.ipv6Addresses
+        }
+        report.compare(with: old, target: target, at: Date())
         return report
     }
 
@@ -314,7 +360,7 @@ enum ClaudeEnvironmentService {
                 mappedIP: nil,
                 mappedCountryCode: nil,
                 sameCountry: nil,
-                localAddresses: local.all,
+                localAddresses: [],
                 publicLocalAddresses: local.publicIPv6,
                 score: 0
             )
@@ -346,25 +392,23 @@ enum ClaudeEnvironmentService {
             mappedIP: mapped,
             mappedCountryCode: mappedCountry,
             sameCountry: sameCountry,
-            localAddresses: local.all,
+            localAddresses: [],
             publicLocalAddresses: local.publicIPv6,
             score: score
         )
     }
 
     private struct LocalAddresses {
-        var all: [String]
         var vpn: [String]
         var publicIPv6: [String]
     }
 
     nonisolated private static func localAddresses() -> LocalAddresses {
-        var all: [String] = []
         var vpn: [String] = []
         var publicIPv6: [String] = []
         var pointer: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&pointer) == 0, let first = pointer else {
-            return LocalAddresses(all: [], vpn: [], publicIPv6: [])
+            return LocalAddresses(vpn: [], publicIPv6: [])
         }
         defer { freeifaddrs(first) }
 
@@ -376,9 +420,7 @@ enum ClaudeEnvironmentService {
             guard family == AF_INET || family == AF_INET6 else { continue }
 
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-            let length = family == AF_INET
-                ? socklen_t(addr.pointee.sa_len)
-                : socklen_t(addr.pointee.sa_len)
+            let length = socklen_t(addr.pointee.sa_len)
             guard getnameinfo(addr, length, &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 else {
                 continue
             }
@@ -389,47 +431,53 @@ enum ClaudeEnvironmentService {
             }
 
             let name = String(cString: entry.pointee.ifa_name)
-            all.append(address)
+
             if name.hasPrefix("utun") || name.hasPrefix("ipsec") || name.hasPrefix("tap")
                 || name.hasPrefix("tun") || name.hasPrefix("ppp") {
-                vpn.append(address)
+                if !vpn.contains(name) { vpn.append(name) }
             }
             if family == AF_INET6, ClaudeEnvironmentScoring.isPublicIPv6(address) {
                 publicIPv6.append(address)
             }
         }
-        return LocalAddresses(all: all, vpn: vpn, publicIPv6: publicIPv6)
+        return LocalAddresses(vpn: vpn, publicIPv6: publicIPv6)
     }
 
     // MARK: - 系统环境
 
-    private static func systemInfo() -> ClaudeSystemInfo {
+    private static func proxySettings() -> [String: String] {
         let environment = ProcessInfo.processInfo.environment
         let proxyKeys = ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
                          "http_proxy", "https_proxy", "all_proxy", "no_proxy"]
         var proxyEnvironment: [String: String] = [:]
         for key in proxyKeys {
             if let value = environment[key], !value.isEmpty {
-                proxyEnvironment[key] = value
+                proxyEnvironment[key] = ""
             }
         }
 
-        let local = localAddresses()
+        return proxyEnvironment
+    }
+
+    private static func vendorFonts() -> [String] {
         let vendorKeywords = ["MiSans", "HarmonyOS Sans", "OPPO Sans", "vivo Sans", "Honor Sans",
                               "Alibaba PuHuiTi", "WPS", "FZ"]
-        let fonts = NSFontManager.shared.availableFontFamilies.filter { family in
+        return NSFontManager.shared.availableFontFamilies.filter { family in
             vendorKeywords.contains { family.localizedCaseInsensitiveContains($0) }
         }
-        let browser = defaultBrowserApplication()
+    }
 
+    private static func systemInfo() -> ClaudeSystemInfo {
+        let local = localAddresses()
+        let browser = defaultBrowserApplication()
         return ClaudeSystemInfo(
             timezone: TimeZone.current.identifier,
             utcOffsetSeconds: TimeZone.current.secondsFromGMT(),
             localeIdentifier: Locale.current.identifier,
             regionCode: Locale.current.region?.identifier,
             languages: Locale.preferredLanguages,
-            vendorFonts: fonts,
-            proxyEnvironment: proxyEnvironment,
+            vendorFonts: vendorFonts(),
+            proxyEnvironment: proxySettings(),
             systemProxyEnabled: systemProxyEnabled(),
             vpnInterfaces: local.vpn,
             ipv6Addresses: local.publicIPv6,
@@ -466,27 +514,37 @@ enum ClaudeEnvironmentService {
         async let api = probe(url: URL(string: "https://api.anthropic.com")!)
         let (claudeResult, apiResult) = await (claude, api)
         return ClaudeConnectivityInfo(
-            claudeAIReachable: claudeResult.reachable,
+            claudeAIReachable: claudeResult.status != nil,
             claudeAILatencyMilliseconds: claudeResult.latency,
-            apiReachable: apiResult.reachable,
-            apiLatencyMilliseconds: apiResult.latency
+            apiReachable: apiResult.status != nil,
+            apiLatencyMilliseconds: apiResult.latency,
+            webStatus: claudeResult.status, apiStatus: apiResult.status,
+            webFailure: claudeResult.failure, apiFailure: apiResult.failure
         )
     }
 
-    private static func probe(url: URL) async -> (reachable: Bool, latency: Double?) {
+    private static func probe(url: URL) async -> (status: Int?, latency: Double?, failure: ClaudeConnectivityInfo.Failure?) {
         var request = URLRequest(url: url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 8
         request.cachePolicy = .reloadIgnoringLocalCacheData
         let start = Date()
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            return (code > 0 && code < 500, Date().timeIntervalSince(start) * 1000)
+            let (_, response) = try await session.data(for: request, delegate: ClaudeNoRedirect())
+            guard let http = response as? HTTPURLResponse else { return (nil, nil, .network) }
+            return (http.statusCode, Date().timeIntervalSince(start) * 1000, nil)
         } catch {
-            return (false, nil)
+            return (nil, nil, .init(error))
         }
     }
+
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCredentialStorage = nil
+        config.httpCookieStorage = nil
+        config.urlCache = nil
+        return URLSession(configuration: config)
+    }()
 
     // MARK: - 网络请求
 
@@ -496,7 +554,7 @@ enum ClaudeEnvironmentService {
         // 出口 IP、信誉分和连接状态都必须是实时结果；proxycheck 等响应带 31 天缓存头。
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("CoolRun/1.0 (macOS environment check)", forHTTPHeaderField: "User-Agent")
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         return data
     }
 }
