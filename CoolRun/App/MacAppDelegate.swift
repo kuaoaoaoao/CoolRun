@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import AVFoundation
 import SwiftUI
 import Combine
 import UserNotifications
@@ -352,8 +353,25 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
         case .rightMouseUp, .rightMouseDown:
             showContextMenu()
         default:
-            togglePopover()
+            if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
+                cycleMenuBarDisplayMode()
+            } else {
+                togglePopover()
+            }
         }
+    }
+
+    private func cycleMenuBarDisplayMode() {
+        let modes = MenuBarDisplayMode.allCases
+        guard let currentIndex = modes.firstIndex(of: settings.menuBarDisplayMode) else { return }
+        let nextMode = modes[(currentIndex + 1) % modes.count]
+        settings.menuBarDisplayMode = nextMode
+        refreshIcon()
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .default)
+        Analytics.capture(.menuBarDisplayModeChanged, properties: [
+            "mode": nextMode.rawValue,
+            "source": "option_click",
+        ])
     }
 
     private func togglePopover() {
@@ -630,6 +648,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, 
            Date().timeIntervalSince(lastMenuBarRotationAt) >= TimeInterval(settings.menuBarRotationSeconds) {
             rotationUsesSecondary.toggle()
             lastMenuBarRotationAt = Date()
+        }
+
+        if PetController.shared.isVisible {
+            PetModel.shared.reactToSystemLoad(
+                cpuUsage: viewModel.snapshot.cpu.usage,
+                cpuTemp: viewModel.snapshot.temperature.cpuTemperature
+            )
         }
 
         // 组合只改变展示，不改变任何模块的采样与轮询频率。
@@ -1092,6 +1117,9 @@ enum CoinIconRenderer {
         motion: MenuBarCoinMotion,
         appearance: MenuBarCoinAppearance
     ) -> NSImage {
+        if appearance == .deepseekMaid {
+            return deepseekMaidRunningImage(phase: phase)
+        }
         let size = NSSize(width: 24, height: 18)
         let image = NSImage(size: size)
 
@@ -1272,7 +1300,127 @@ enum CoinIconRenderer {
                 symbol: "✦",
                 symbolColor: NSColor(calibratedRed: 0.46, green: 0.26, blue: 0.04, alpha: 1)
             )
+        case .deepseekMaid:
+            return Palette(
+                face: NSColor(calibratedRed: 0.25, green: 0.46, blue: 0.86, alpha: 1),
+                rim: NSColor(calibratedRed: 0.15, green: 0.28, blue: 0.62, alpha: 1),
+                detail: NSColor(calibratedRed: 0.62, green: 0.78, blue: 0.98, alpha: 1),
+                symbol: "D",
+                symbolColor: NSColor(calibratedWhite: 1.0, alpha: 1.0)
+            )
         }
+    }
+
+    private static var maidClipFrames: [NSImage]?
+    private static var isLoadingMaidFrames = false
+
+    /// DeepSeek 鲸鱼女仆娘在菜单栏奔跑的图标帧：
+    /// 优先从 `PetClip.run`（HEVC-with-alpha）一次性异步抽取 12 帧缓存，
+    /// 抽帧完成前或轻量版缺素材时，用 `PetWhale` 立绘做弹性奔跑动画兜底。
+    private static func deepseekMaidRunningImage(phase: Double) -> NSImage {
+        if let frames = maidClipFrames, !frames.isEmpty {
+            let normalized = (phase.truncatingRemainder(dividingBy: .pi * 2) + .pi * 2)
+                .truncatingRemainder(dividingBy: .pi * 2) / (.pi * 2)
+            let index = Int((normalized * Double(frames.count)).rounded(.down)) % frames.count
+            return frames[index]
+        }
+
+        if !isLoadingMaidFrames, let url = PetClip.run.url {
+            isLoadingMaidFrames = true
+            Task.detached(priority: .utility) {
+                let extracted = await Self.extractMaidRunFrames(from: url, count: 16)
+                await MainActor.run {
+                    if !extracted.isEmpty {
+                        Self.maidClipFrames = extracted
+                    }
+                }
+            }
+        }
+
+        return fallbackMaidRunningImage(phase: phase)
+    }
+
+    private nonisolated static func extractMaidRunFrames(from url: URL, count: Int) async -> [NSImage] {
+        let asset = AVURLAsset(url: url)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 48, height: 48)
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+
+        // run.mov 完整结构：0–1.5s 正脸站立、1.9–4.2s 纯侧面奔跑、4.5–6.0s 摔倒、6.5–10s 起身转正脸。
+        // 精准截取 2.0s–3.6s（两个完整步态循环），避免混入正脸或摔倒过渡帧。
+        let startSeconds = 2.0
+        let spanSeconds = 1.6
+        var frames: [NSImage] = []
+        frames.reserveCapacity(count)
+
+        for i in 0..<count {
+            let seconds = startSeconds + spanSeconds * (Double(i) / Double(max(count, 1)))
+            let time = CMTime(seconds: seconds, preferredTimescale: 600)
+            if let result = try? await generator.image(at: time) {
+                let cgImage = result.image
+                let targetSize = NSSize(width: 24, height: 18)
+                let frame = NSImage(size: targetSize)
+                frame.lockFocus()
+                NSGraphicsContext.current?.imageInterpolation = .high
+                let aspect = CGFloat(cgImage.width) / max(CGFloat(cgImage.height), 1)
+                let drawHeight: CGFloat = 18
+                let drawWidth = min(targetSize.width, drawHeight * aspect)
+                let drawRect = NSRect(
+                    x: (targetSize.width - drawWidth) / 2,
+                    y: (targetSize.height - drawHeight) / 2,
+                    width: drawWidth,
+                    height: drawHeight
+                )
+                NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+                    .draw(in: drawRect, from: .zero, operation: .sourceOver, fraction: 1)
+                frame.unlockFocus()
+                frame.isTemplate = false
+                frames.append(frame)
+            }
+        }
+        return frames
+    }
+
+    private static func fallbackMaidRunningImage(phase: Double) -> NSImage {
+        let size = NSSize(width: 24, height: 18)
+        let image = NSImage(size: size)
+        image.lockFocus()
+
+        let stride = sin(phase * 2)
+        let bounce = abs(stride) * 2.2
+        let tilt = CGFloat(cos(phase * 2)) * 7.5
+
+        // 脚下奔跑微阴影
+        let shadowW: CGFloat = 10 - CGFloat(bounce) * 1.1
+        let shadowRect = NSRect(x: (size.width - shadowW) / 2, y: 0.6, width: shadowW, height: 2.0)
+        NSColor.black.withAlphaComponent(0.18).setFill()
+        NSBezierPath(ovalIn: shadowRect).fill()
+
+        if let sprite = NSImage(named: "PetWhale") {
+            let drawH: CGFloat = 15.6
+            let aspect = sprite.size.width / max(sprite.size.height, 1)
+            let drawW = min(size.width, drawH * aspect)
+            let center = NSPoint(x: size.width / 2, y: 1.8 + drawH / 2 + CGFloat(bounce))
+
+            NSGraphicsContext.saveGraphicsState()
+            let transform = NSAffineTransform()
+            transform.translateX(by: center.x, yBy: center.y)
+            transform.rotate(byDegrees: tilt)
+            transform.concat()
+            sprite.draw(
+                in: NSRect(x: -drawW / 2, y: -drawH / 2, width: drawW, height: drawH),
+                from: .zero,
+                operation: .sourceOver,
+                fraction: 1
+            )
+            NSGraphicsContext.restoreGraphicsState()
+        }
+
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
     }
 
     private static func drawSymbol(

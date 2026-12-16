@@ -44,7 +44,6 @@ struct GoldAnalysisView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .appCardSurface(cornerRadius: 12)
     }
 
     private var moduleHeader: some View {
@@ -74,7 +73,7 @@ struct GoldAnalysisView: View {
                     ja: "価格・保有・リスク",
                     ko: "가격, 보유 및 위험"
                 ))
-                .font(.system(size: 9))
+                .font(.system(size: 10))
                 .foregroundStyle(AppTheme.textSecondary(colorScheme))
             }
             .lineLimit(1)
@@ -98,7 +97,7 @@ struct GoldAnalysisView: View {
                         }
                     } label: {
                         Text(tab.title(lang: appSettings.language))
-                            .font(.system(size: 9.5, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.78)
                             .frame(maxWidth: .infinity, minHeight: 24)

@@ -100,72 +100,67 @@ extension SettingsView {
                             Text(LocalizedString.settings("show_coin_icon"))
                                 .font(.system(size: 13))
                             Text(LocalizedString.settings("show_coin_icon_note"))
-                                .font(.caption2)
+                                .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
-                        Spacer()
+                        Spacer(minLength: 8)
                         Toggle("", isOn: $settings.showMenuBarCoinIcon)
+                            .toggleStyle(.switch)
+                            .controlSize(.small)
                             .labelsHidden()
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
 
                     if settings.showMenuBarCoinIcon {
-                        Divider().padding(.leading, 44)
+                        Divider().padding(.horizontal, 14)
 
-                        HStack(spacing: 10) {
-                            Image(systemName: "circle.circle")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 20)
-                            Text(LocalizedString.settings("coin_appearance"))
-                                .font(.system(size: 13))
-                            Spacer()
+                        settingsPickerRow(
+                            icon: "circle.circle",
+                            title: LocalizedString.settings("coin_appearance")
+                        ) {
                             Picker("", selection: $settings.menuBarCoinAppearance) {
                                 ForEach(MenuBarCoinAppearance.allCases) { appearance in
                                     Text(appearance.displayName(lang: settings.language)).tag(appearance)
                                 }
                             }
                             .labelsHidden()
-                            .frame(width: 164)
+                            .frame(width: 168)
                         }
 
-                        Divider().padding(.leading, 44)
+                        if settings.menuBarCoinAppearance != .deepseekMaid {
+                            Divider().padding(.horizontal, 14)
 
-                        HStack(spacing: 10) {
-                            Image(systemName: "wand.and.stars")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 20)
-                            Text(LocalizedString.settings("coin_motion"))
-                                .font(.system(size: 13))
-                            Spacer()
-                            Picker("", selection: $settings.menuBarCoinMotion) {
-                                ForEach(MenuBarCoinMotion.allCases) { motion in
-                                    Text(motion.displayName(lang: settings.language)).tag(motion)
+                            settingsPickerRow(
+                                icon: "wand.and.stars",
+                                title: LocalizedString.settings("coin_motion")
+                            ) {
+                                Picker("", selection: $settings.menuBarCoinMotion) {
+                                    ForEach(MenuBarCoinMotion.allCases) { motion in
+                                        Text(motion.displayName(lang: settings.language)).tag(motion)
+                                    }
                                 }
+                                .labelsHidden()
+                                .frame(width: 168)
                             }
-                            .labelsHidden()
-                            .frame(width: 164)
                         }
 
-                        Divider().padding(.leading, 44)
+                        Divider().padding(.horizontal, 14)
 
-                        HStack(spacing: 10) {
-                            Image(systemName: "gauge.with.dots.needle.33percent")
-                                .foregroundStyle(.secondary)
-                                .frame(width: 20)
-                            Text(LocalizedString.settings("animation_rate"))
-                                .font(.system(size: 13))
-                            Spacer()
+                        settingsPickerRow(
+                            icon: "gauge.with.dots.needle.33percent",
+                            title: LocalizedString.settings("animation_rate")
+                        ) {
                             Picker("", selection: $settings.menuBarAnimationRate) {
                                 ForEach(MenuBarAnimationRate.allCases) { rate in
                                     Text(rate.displayName(lang: settings.language)).tag(rate)
                                 }
                             }
                             .labelsHidden()
-                            .frame(width: 164)
+                            .frame(width: 168)
                         }
                     }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
             }
 
             SettingsCard(
@@ -174,23 +169,18 @@ extension SettingsView {
                 description: LocalizedString.settings("gold_data_alerts_desc")
             ) {
                 VStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "clock.arrow.circlepath")
-                            .foregroundStyle(.secondary)
-                            .frame(width: 20)
-                        Text(LocalizedString.settings("refresh_every"))
-                            .font(.system(size: 13))
-                        Spacer()
+                    settingsPickerRow(
+                        icon: "clock.arrow.circlepath",
+                        title: LocalizedString.settings("refresh_every")
+                    ) {
                         Picker("", selection: $settings.goldRefreshRate) {
                             ForEach(GoldRefreshRate.allCases) { rate in
                                 Text(rate.displayName(lang: settings.language)).tag(rate)
                             }
                         }
                         .labelsHidden()
-                        .frame(width: 130)
+                        .frame(width: 136)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
 
                     Divider().padding(.horizontal, 14)
 
@@ -204,16 +194,17 @@ extension SettingsView {
                         Toggle("", isOn: $settings.goldAutoCalibrationEnabled)
                             .labelsHidden()
                             .toggleStyle(.switch)
+                            .controlSize(.small)
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
 
                     Text(LocalizedString.settings("gold_auto_calibration_note"))
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 14)
-                        .padding(.bottom, 8)
+                        .padding(.bottom, 10)
 
                     Divider().padding(.horizontal, 14)
 
@@ -227,6 +218,7 @@ extension SettingsView {
                         Toggle("", isOn: $settings.goldAlertEnabled)
                             .labelsHidden()
                             .toggleStyle(.switch)
+                            .controlSize(.small)
                             .onChange(of: settings.goldAlertEnabled) { _, enabled in
                                 if enabled {
                                     // 等授权弹窗有结果后再查权限，当场拒绝也能立即显示提示
@@ -237,7 +229,7 @@ extension SettingsView {
                             }
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
                     .onAppear { refreshNotificationPermission() }
 
                     if settings.goldAlertEnabled {
@@ -248,8 +240,10 @@ extension SettingsView {
                                 .foregroundStyle(Color.orange)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.horizontal, 14)
-                                .padding(.bottom, 2)
+                                .padding(.bottom, 4)
                         }
+
+                        Divider().padding(.horizontal, 14)
 
                         HStack(spacing: 10) {
                             Image(systemName: "arrow.up.to.line")
@@ -261,10 +255,12 @@ extension SettingsView {
                             TextField("--", text: $settings.goldAlertUpperText)
                                 .textFieldStyle(.roundedBorder)
                                 .multilineTextAlignment(.trailing)
-                                .frame(width: 90)
+                                .frame(width: 96)
                         }
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 9)
+
+                        Divider().padding(.horizontal, 14)
 
                         HStack(spacing: 10) {
                             Image(systemName: "arrow.down.to.line")
@@ -276,10 +272,10 @@ extension SettingsView {
                             TextField("--", text: $settings.goldAlertLowerText)
                                 .textFieldStyle(.roundedBorder)
                                 .multilineTextAlignment(.trailing)
-                                .frame(width: 90)
+                                .frame(width: 96)
                         }
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 9)
 
                         // 阈值非法/上下限倒挂时即时提示，不等保存时静默失败
                         if let hint = goldAlertValidationHint {
@@ -296,7 +292,8 @@ extension SettingsView {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 14)
-                            .padding(.bottom, 8)
+                            .padding(.top, 2)
+                            .padding(.bottom, 12)
                     }
                 }
             }

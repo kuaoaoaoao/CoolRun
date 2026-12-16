@@ -81,11 +81,11 @@ enum AppTheme {
     }
 
     static func surface(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.127, green: 0.151, blue: 0.196) : .white
+        scheme == .dark ? Color.white.opacity(0.065) : Color.white.opacity(0.78)
     }
 
     static func elevatedSurface(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.157, green: 0.184, blue: 0.230) : Color(red: 0.972, green: 0.976, blue: 0.990)
+        scheme == .dark ? Color.white.opacity(0.105) : Color.white.opacity(0.92)
     }
 
     static func selectionSurface(_ scheme: ColorScheme) -> Color {

@@ -49,7 +49,6 @@ struct DiagnosticsView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            header
             sectionPicker
 
             Group {
@@ -102,7 +101,7 @@ struct DiagnosticsView: View {
                         Image(systemName: section.icon)
                             .font(.system(size: 11, weight: .semibold))
                         Text(section.title(lang: settings.language))
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .lineLimit(1)
                     }
                     .foregroundStyle(selection == section ? AppTheme.accent : AppTheme.textSecondary(colorScheme))

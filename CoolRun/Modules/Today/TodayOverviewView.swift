@@ -261,8 +261,10 @@ struct TodayOverviewView: View {
                         router.open(item.destination)
                     } label: {
                         timelineRow(item, isLast: index == items.count - 1)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(RowHighlightButtonStyle(cornerRadius: 8))
                 }
             }
             .padding(2)

@@ -228,6 +228,7 @@ enum MenuBarCoinAppearance: String, CaseIterable, Identifiable {
     case rising
     case ancient
     case starlight
+    case deepseekMaid = "deepseek_maid"
 
     var id: String { rawValue }
 
@@ -243,6 +244,8 @@ enum MenuBarCoinAppearance: String, CaseIterable, Identifiable {
             return LocalizedString.l(lang, en: "Ancient Coin", zh: "方孔古钱", ja: "古銭", ko: "옛날 엽전")
         case .starlight:
             return LocalizedString.l(lang, en: "Starlight Coin", zh: "星光金币", ja: "星光コイン", ko: "별빛 금화")
+        case .deepseekMaid:
+            return LocalizedString.l(lang, en: "DeepSeek Maid (Running)", zh: "DeepSeek 女仆娘（跑动）", ja: "DeepSeek メイド（走る）", ko: "DeepSeek 메이드 (달리기)")
         }
     }
 }

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="CoolRun 是源码公开的 macOS 菜单栏工作台，把系统监控、Mac 诊断、实时金价、AI 额度、日历倒数日、分组备忘录、剪切板历史和英语学习放进一个轻量悬浮窗。">
+  <meta name="description" content="CoolRun 是源码公开的 macOS 菜单栏工作台，把 Mac 诊断、系统监控、实时金价、日历倒数日、分组备忘录、剪切板历史、英语学习和 AI 助手放进一个轻量悬浮窗。">
   <meta name="theme-color" content="#08231f">
   <meta property="og:title" content="CoolRun — 看见 Mac 状态，也找到问题原因">
-  <meta property="og:description" content="原生 macOS 菜单栏工作台：排查睡眠耗电、网络、System Data 和应用残留，也能查看金价、AI 额度与日常信息。">
+  <meta property="og:description" content="原生 macOS 菜单栏工作台：排查睡眠耗电、网络、System Data 和应用残留，也能查看金价、剪切板与日常信息。">
   <meta property="og:image" content="https://kuaoaoaoao.github.io/CoolRun/images/og-mac-diagnostics.png">
   <meta property="og:image:alt" content="CoolRun Mac 诊断：睡眠、网络、System Data 与应用残留">
   <meta property="og:image:width" content="1200">
@@ -87,15 +87,15 @@
             <span class="rail-spacer"></span>
             <span>CPU&nbsp; 12%</span>
             <span>¥702.16/g</span>
-            <span>AI&nbsp; 38%</span>
+            <span>内存&nbsp; 42%</span>
             <strong>周三 12:36</strong>
           </div>
 
           <div class="popover-card">
             <span class="popover-tip" aria-hidden="true"></span>
             <div class="popover-tabs" aria-label="首屏功能预览">
-              <button class="hero-tab is-active" type="button" aria-pressed="true" data-hero-image="images/feature-ai.png" data-hero-alt="Codex 和 Claude AI 额度总览">
-                AI 额度
+              <button class="hero-tab is-active" type="button" aria-pressed="true" data-hero-image="images/feature-clipboard.png" data-hero-alt="CoolRun 剪切板历史面板">
+                剪切板
               </button>
               <button class="hero-tab" type="button" aria-pressed="false" data-hero-image="images/feature-process.png" data-hero-alt="Mac 进程监控">
                 系统
@@ -105,7 +105,7 @@
               </button>
             </div>
             <div class="hero-image-wrap">
-              <img id="hero-preview" src="images/feature-ai.png" alt="Codex 和 Claude AI 额度总览">
+              <img id="hero-preview" src="images/feature-clipboard.png" alt="CoolRun 剪切板历史面板">
             </div>
           </div>
 
@@ -131,7 +131,7 @@
         <div class="diagnostics-copy reveal">
           <p class="kicker">Mac Diagnostics</p>
           <h2>不是多看几个数字，<br>是知道下一步查哪里。</h2>
-          <p>四条诊断路径都按需运行。能确认的直接说明，无法访问的范围明确标记，任何清理都把决定权留给用户。</p>
+          <p>四条诊断路径都按需运行。能确认的直接说明，无法访问的范围明确标记，任何清理都把决定权留给用户。另提供 Claude 环境体检，检查出口、DNS、时区、字体与浏览器指纹，并支持单项复检与本机网关识别。</p>
           <ul class="diagnostics-principles">
             <li><span>只读优先</span>睡眠、网络和 System Data 检查不会修改系统设置。</li>
             <li><span>结果可解释</span>按检查层级展示，不用自己拼终端输出。</li>
@@ -178,7 +178,7 @@
     <section class="workbench section" id="workbench">
       <div class="shell">
         <div class="section-heading reveal">
-          <p class="kicker">诊断之外，七种日常</p>
+          <p class="kicker">诊断之外，六种日常</p>
           <h2>常用工具，不必散落各处。</h2>
           <p>选择一个场景，右侧就是 CoolRun 当前版本的真实界面。</p>
         </div>
@@ -195,29 +195,24 @@
               <span><strong>今天的黄金该怎么看？</strong><small>实时价格、趋势指标、持仓盈亏与新手解释</small></span>
               <span class="feature-arrow" aria-hidden="true">↗</span>
             </button>
-            <button class="feature-tab" id="tab-ai" type="button" role="tab" aria-selected="false" aria-controls="panel-ai" data-panel="panel-ai">
-              <span class="feature-index">03</span>
-              <span><strong>AI 额度还剩多少？</strong><small>Codex 与 Claude 的剩余比例、重置时间和节奏</small></span>
-              <span class="feature-arrow" aria-hidden="true">↗</span>
-            </button>
             <button class="feature-tab" id="tab-english" type="button" role="tab" aria-selected="false" aria-controls="panel-english" data-panel="panel-english">
-              <span class="feature-index">04</span>
+              <span class="feature-index">03</span>
               <span><strong>工作间隙学点什么？</strong><small>分级词汇、句子、短文、复习进度与语音</small></span>
               <span class="feature-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="feature-tab" id="tab-calendar" type="button" role="tab" aria-selected="false" aria-controls="panel-calendar" data-panel="panel-calendar">
-              <span class="feature-index">05</span>
+              <span class="feature-index">04</span>
               <span><strong>最近有什么重要日子？</strong><small>公历、农历、节假日、生日与倒数日</small></span>
               <span class="feature-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="feature-tab" id="tab-notes" type="button" role="tab" aria-selected="false" aria-controls="panel-notes" data-panel="panel-notes">
-              <span class="feature-index">06</span>
+              <span class="feature-index">05</span>
               <span><strong>刚想到的事记在哪里？</strong><small>标题、正文、分组、搜索与固定，全部保存在本机</small></span>
               <span class="feature-arrow" aria-hidden="true">↗</span>
             </button>
             <button class="feature-tab" id="tab-clipboard" type="button" role="tab" aria-selected="false" aria-controls="panel-clipboard" data-panel="panel-clipboard">
-              <span class="feature-index">07</span>
-              <span><strong>刚才复制的内容去哪了？</strong><small>纯文本历史、搜索、固定、暂停与一键复制</small></span>
+              <span class="feature-index">06</span>
+              <span><strong>刚才复制的内容去哪了？</strong><small>文字、图片与文件历史，搜索、固定、暂停与一键复制</small></span>
               <span class="feature-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
@@ -238,14 +233,6 @@
                 <p>价格走势、RSI、MACD、支撑与压力，以及自己的成本和浮盈浮亏，都放在一起。</p>
               </div>
               <img src="images/gold-analyze.png" alt="CoolRun 金价分析界面">
-            </article>
-            <article class="feature-panel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" hidden>
-              <div class="feature-panel-copy">
-                <span>AI 额度</span>
-                <strong>先看到最紧张的额度窗口</strong>
-                <p>统一查看 Codex 与 Claude Code，并把剩余比例、重置时间和使用节奏讲清楚。</p>
-              </div>
-              <img src="images/feature-ai.png" alt="CoolRun AI 额度总览界面">
             </article>
             <article class="feature-panel" id="panel-english" role="tabpanel" aria-labelledby="tab-english" hidden>
               <div class="feature-panel-copy">
@@ -274,8 +261,8 @@
             <article class="feature-panel" id="panel-clipboard" role="tabpanel" aria-labelledby="tab-clipboard" hidden>
               <div class="feature-panel-copy">
                 <span>剪切板历史</span>
-                <strong>找回复制过的纯文本</strong>
-                <p>自动去重并保留最多 200 条，支持搜索、固定、重新复制和暂停记录，所有内容只存在当前 Mac。</p>
+                <strong>找回复制过的文字、图片和文件</strong>
+                <p>自动去重并保留最多 200 条（可在设置中调整），支持搜索、固定、重新复制和暂停记录。未固定的图片与文件默认 7 天后自动清理，所有内容只存在当前 Mac。</p>
               </div>
               <img src="images/feature-clipboard.png" alt="CoolRun 剪切板历史界面">
             </article>
@@ -349,16 +336,16 @@
           <article><span>CPU</span><h3>系统状态</h3><p>温度、网络、储存、电池、内存压力和运行时间。</p></article>
           <article><span>⌁</span><h3>Mac 诊断</h3><p>排查睡眠唤醒、网络分层、System Data 与应用残留。</p></article>
           <article><span>¥/g</span><h3>个人持仓</h3><p>输入持有克数与买入均价，数据保存在本机。</p></article>
-          <article><span>AI</span><h3>额度提醒</h3><p>默认关闭，只有主动开启后才会请求通知权限。</p></article>
+          <article><span>AI</span><h3>AI 助手</h3><p>连接模型对话，按授权调用本机工具，支持多引擎与场景卡。</p></article>
           <article><span>Aa</span><h3>语音学习</h3><p>macOS 系统语音，也支持高级用户配置本机 Kokoro TTS。</p></article>
           <article><span>初一</span><h3>农历日期</h3><p>节假日、调休、生日和支持闰月的倒数日。</p></article>
-          <article><span>⌘</span><h3>你的偏好</h3><p>菜单栏显示内容、刷新频率、动画和监控模块都能调整。</p></article>
+          <article><span>⌘</span><h3>你的偏好</h3><p>菜单栏显示内容、刷新频率、动画、模块和剪切板保存条数都能调整。</p></article>
         </div>
         <div class="coin-playground reveal">
           <div>
-            <p class="kicker">25 种金币组合</p>
+            <p class="kicker">30 种金币组合</p>
             <h3>给菜单栏一点金币乐趣。</h3>
-            <p>5 种金币外观可以搭配 5 种动作；CPU 越忙，金币也越来劲。仍然可以关闭动画，或切到节能档。</p>
+            <p>6 种金币外观可以搭配 5 种动作；CPU 越忙，金币也越来劲。仍然可以关闭动画，或切到节能档。</p>
           </div>
           <div class="coin-motion-grid" aria-label="金币动画示意">
             <span><i class="demo-coin motion-flip">¥</i><small>翻面</small></span>

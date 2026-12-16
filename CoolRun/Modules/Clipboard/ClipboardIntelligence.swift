@@ -16,6 +16,8 @@ enum ClipKind: String, CaseIterable, Sendable, Identifiable {
     case code
     case number
     case long
+    case image
+    case files
     case text
 
     nonisolated var id: String { rawValue }
@@ -27,6 +29,8 @@ enum ClipKind: String, CaseIterable, Sendable, Identifiable {
         case .code: return "chevron.left.forwardslash.chevron.right"
         case .number: return "number"
         case .long: return "text.alignleft"
+        case .image: return "photo"
+        case .files: return "folder"
         case .text: return "textformat"
         }
     }
@@ -43,6 +47,10 @@ enum ClipKind: String, CaseIterable, Sendable, Identifiable {
             return LocalizedString.l(language, en: "Numbers", zh: "数字", ja: "数値", ko: "숫자")
         case .long:
             return LocalizedString.l(language, en: "Long text", zh: "长文", ja: "長文", ko: "장문")
+        case .image:
+            return LocalizedString.l(language, en: "Images", zh: "图片", ja: "画像", ko: "이미지")
+        case .files:
+            return LocalizedString.l(language, en: "Files", zh: "文件", ja: "ファイル", ko: "파일")
         case .text:
             return LocalizedString.l(language, en: "Text", zh: "普通文字", ja: "テキスト", ko: "텍스트")
         }
@@ -93,12 +101,21 @@ enum ClipClassifier {
         return count
     }
 
+    /// 图片和文件记录直接按存储类型分类，文字再走启发式。
+    nonisolated static func kind(of entry: ClipboardHistoryEntry) -> ClipKind {
+        switch entry.kind {
+        case .image: return .image
+        case .files: return .files
+        case .text: return kind(of: entry.text)
+        }
+    }
+
     /// 一次扫完，返回 id → 分类。调用方应缓存它，不要在 body 里直接调用。
     nonisolated static func classify(_ entries: [ClipboardHistoryEntry]) -> [UUID: ClipKind] {
         var result: [UUID: ClipKind] = [:]
         result.reserveCapacity(entries.count)
         for entry in entries {
-            result[entry.id] = kind(of: entry.text)
+            result[entry.id] = kind(of: entry)
         }
         return result
     }

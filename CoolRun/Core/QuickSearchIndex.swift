@@ -48,6 +48,7 @@ enum QuickSearchAction: Equatable, Sendable {
     case openModule(ViewMode)
     case openNote(UUID)
     case copyText(String)
+    case copyClipboardEntry(UUID)
     case runRecipe(String)
     case runTool(String)
 }
@@ -146,14 +147,20 @@ enum QuickSearchIndex {
             let preview = entry.text
                 .replacingOccurrences(of: "\n", with: " ")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
+            let symbol: String
+            switch entry.kind {
+            case .image: symbol = "photo"
+            case .files: symbol = "folder"
+            case .text: symbol = "doc.on.clipboard"
+            }
             return QuickSearchItem(
                 id: "clip.\(entry.id.uuidString)",
                 title: String(preview.prefix(48)),
                 detail: String(preview.dropFirst(48).prefix(60)),
-                symbol: "doc.on.clipboard",
+                symbol: symbol,
                 category: .clipboard,
                 keywords: preview,
-                action: .copyText(entry.text)
+                action: .copyClipboardEntry(entry.id)
             )
         }
     }

@@ -230,7 +230,8 @@ extension SettingsView {
             content()
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
+        .frame(minHeight: 40)
     }
 
     func settingsTextFieldRow(

@@ -13,24 +13,24 @@ struct SettingsCard<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: description.isEmpty ? .center : .top, spacing: 9) {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(AppTheme.accent)
                     .frame(width: 24, height: 24)
-                    .background(AppTheme.selectionSurface(colorScheme), in: RoundedRectangle(cornerRadius: 6))
+                    .background(AppTheme.selectionSurface(colorScheme), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13.5, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
 
                     if !description.isEmpty {
                         Text(description)
-                            .font(.system(size: 12))
+                            .font(.system(size: 11.5))
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -40,7 +40,7 @@ struct SettingsCard<Content: View>: View {
 
             content
                 .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                .appCardSurface(cornerRadius: 10, showsShadow: false)
+                .appCardSurface(cornerRadius: 12, showsShadow: false)
         }
     }
 }
@@ -96,21 +96,11 @@ struct DataBackupCard: View {
                             clearMessageAfterDelay()
                         }
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 12, weight: .medium))
-                            Text(LocalizedString.settings("export"))
-                                .font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Color.accentColor)
-                        )
+                        Label(LocalizedString.settings("export"), systemImage: "square.and.arrow.up")
+                            .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.borderedProminent)
+                    .tint(AppTheme.accent)
 
                     Button {
                         let success = DataMigrationManager.shared.importData()
@@ -125,21 +115,10 @@ struct DataBackupCard: View {
                             clearMessageAfterDelay()
                         }
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: "square.and.arrow.down")
-                                .font(.system(size: 12, weight: .medium))
-                            Text(LocalizedString.settings("import_data"))
-                                .font(.system(size: 12, weight: .medium))
-                        }
-                        .foregroundStyle(Color.accentColor)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .stroke(Color.accentColor, lineWidth: 1)
-                        )
+                        Label(LocalizedString.settings("import_data"), systemImage: "square.and.arrow.down")
+                            .font(.system(size: 12, weight: .medium))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.bordered)
 
                     Spacer()
                 }
@@ -497,12 +476,14 @@ struct MonitorToggleRow: View {
 
             Toggle("", isOn: $isOn)
                 .toggleStyle(.switch)
+                .controlSize(.small)
                 .tint(Color.accentColor)
                 .labelsHidden()
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
+        .frame(minHeight: 40)
     }
 }
 
@@ -513,18 +494,19 @@ struct MenuBarDisplayRow: View {
     let isSelected: Bool
     let action: () -> Void
     @ObservedObject private var settings = AppSettings.shared
+    @State private var isHovering = false
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: mode.icon)
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 20)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                    .frame(width: 22)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mode.displayName(lang: settings.language))
-                        .font(.system(size: 13))
+                        .font(.system(size: 13, weight: isSelected ? .medium : .regular))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
@@ -539,25 +521,29 @@ struct MenuBarDisplayRow: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 16))
                     .foregroundStyle(isSelected ? Color.accentColor : Color.clear)
-                    .frame(width: 18)
+                    .frame(width: 20)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(isHovering ? AppTheme.accent.opacity(0.06) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
     }
 
     private var modeDescription: String {
         switch mode {
         case .goldPrice:
-            return LocalizedString.menuBar("gold_price", lang: settings.language)
+            return LocalizedString.l(settings.language, en: "Live accumulation gold quote per gram", zh: "实时显示积存金每克报价", ja: "積立金のグラム単価をリアルタイム表示", ko: "실시간 적립금 그램당 시세 표시")
         case .date:
-            return LocalizedString.menuBar("date", lang: settings.language)
+            return LocalizedString.l(settings.language, en: "Gregorian, weekday, or lunar date", zh: "显示公历、星期或农历日期", ja: "西暦・曜日・旧暦の日付を表示", ko: "양력, 요일 또는 음력 날짜 표시")
         case .cpu:
             return LocalizedString.l(settings.language, en: "Live processor utilization", zh: "实时显示处理器占用率", ja: "プロセッサ使用率をリアルタイム表示", ko: "실시간 프로세서 사용률")
         case .memory:

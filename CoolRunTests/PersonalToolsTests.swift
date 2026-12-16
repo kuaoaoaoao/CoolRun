@@ -206,6 +206,162 @@ final class PersonalToolsTests: XCTestCase {
         XCTAssertEqual(reloaded.entries.first?.copiedAt, Date(timeIntervalSince1970: 1_000))
     }
 
+    func testClipboardHistoryLimitSettingTrimsAndPersists() {
+        let fileContext: (directoryURL: URL, fileURL: URL)
+        do {
+            fileContext = try makeTemporaryFile(named: "clipboard.json")
+        } catch {
+            XCTFail("Failed to create temp file: \(error)")
+            return
+        }
+        defer { try? FileManager.default.removeItem(at: fileContext.directoryURL) }
+        let context = makeClipboardStore(fileURL: fileContext.fileURL)
+        defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+        let store = context.store
+
+        for index in 0..<60 {
+            store.ingest("clip \(index)", at: Date(timeIntervalSince1970: TimeInterval(index)))
+        }
+        XCTAssertEqual(store.entries.count, 60)
+
+        store.setHistoryLimit(50)
+        XCTAssertEqual(store.historyLimit, 50)
+        XCTAssertEqual(store.entries.count, 50)
+        XCTAssertFalse(store.entries.contains(where: { $0.text == "clip 0" }))
+        XCTAssertTrue(store.entries.contains(where: { $0.text == "clip 59" }))
+        store.flushPendingWrites()
+
+        let reloaded = ClipboardHistoryStore(
+            fileURL: fileContext.fileURL,
+            userDefaults: context.defaults,
+            pasteboard: context.pasteboard
+        )
+        XCTAssertEqual(reloaded.historyLimit, 50)
+        XCTAssertEqual(reloaded.entries.count, 50)
+    }
+
+    func testClipboardCapturesImagesAndCopiesThemBack() throws {
+        let fileContext = try makeTemporaryFile(named: "clipboard.json")
+        defer { try? FileManager.default.removeItem(at: fileContext.directoryURL) }
+        let context = makeClipboardStore(fileURL: fileContext.fileURL)
+        defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+        let store = context.store
+        let png = try makePNG(width: 4, height: 3)
+
+        context.pasteboard.clearContents()
+        XCTAssertTrue(context.pasteboard.setData(png, forType: .png))
+        store.capturePasteboardChangeIfNeeded()
+
+        XCTAssertEqual(store.entries.count, 1)
+        let entry = try XCTUnwrap(store.entries.first)
+        XCTAssertEqual(entry.kind, .image)
+        XCTAssertEqual(entry.imageWidth, 4)
+        XCTAssertEqual(entry.imageHeight, 3)
+        XCTAssertEqual(store.mediaEntryCount, 1)
+        let imageURL = try XCTUnwrap(store.imageURL(for: entry))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: imageURL.path))
+
+        context.pasteboard.clearContents()
+        XCTAssertTrue(store.copyToPasteboard(id: entry.id))
+        XCTAssertNotNil(context.pasteboard.data(forType: .png))
+
+        // 同一张图片重复保存只刷新时间，不会多出一条。
+        store.clearHistory()
+        XCTAssertTrue(store.ingestImage(png, width: 4, height: 3, at: Date(timeIntervalSince1970: 2_000)))
+        let directID = try XCTUnwrap(store.entries.first?.id)
+        XCTAssertTrue(store.ingestImage(png, width: 4, height: 3, at: Date(timeIntervalSince1970: 2_100)))
+        XCTAssertEqual(store.entries.count, 1)
+        XCTAssertEqual(store.entries.first?.id, directID)
+
+        // 关闭图片/文件保存后不再记录。
+        store.setMediaCaptureEnabled(false)
+        let other = try makePNG(width: 5, height: 3)
+        XCTAssertFalse(store.ingestImage(other, width: 5, height: 3, at: Date(timeIntervalSince1970: 3_000)))
+        context.pasteboard.clearContents()
+        XCTAssertTrue(context.pasteboard.setData(other, forType: .png))
+        store.capturePasteboardChangeIfNeeded()
+        XCTAssertEqual(store.entries.count, 1)
+    }
+
+    func testClipboardCapturesFilesAndCopiesThemBack() throws {
+        let fileContext = try makeTemporaryFile(named: "clipboard.json")
+        defer { try? FileManager.default.removeItem(at: fileContext.directoryURL) }
+        let context = makeClipboardStore(fileURL: fileContext.fileURL)
+        defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+        let store = context.store
+        let sample = fileContext.directoryURL.appendingPathComponent("report.txt")
+        try Data("hello".utf8).write(to: sample)
+
+        context.pasteboard.clearContents()
+        XCTAssertTrue(context.pasteboard.writeObjects([sample as NSURL]))
+        store.capturePasteboardChangeIfNeeded()
+
+        XCTAssertEqual(store.entries.count, 1)
+        let entry = try XCTUnwrap(store.entries.first)
+        XCTAssertEqual(entry.kind, .files)
+        XCTAssertEqual(entry.filePaths, [sample.path])
+        XCTAssertEqual(store.filteredEntries(query: "report").map(\.id), [entry.id])
+        XCTAssertEqual(ClipClassifier.kind(of: entry), .files)
+
+        context.pasteboard.clearContents()
+        XCTAssertTrue(store.copyToPasteboard(id: entry.id))
+        let urls = context.pasteboard.readObjects(
+            forClasses: [NSURL.self],
+            options: [.urlReadingFileURLsOnly: true]
+        ) as? [NSURL]
+        XCTAssertEqual(urls?.first?.path, sample.path)
+
+        store.ingest("keep me", at: Date(timeIntervalSince1970: 1_000))
+        store.clearMediaEntries()
+        XCTAssertEqual(store.entries.map(\.text), ["keep me"])
+    }
+
+    func testClipboardMediaExpiresAndKeepsPinned() throws {
+        let fileContext = try makeTemporaryFile(named: "clipboard.json")
+        defer { try? FileManager.default.removeItem(at: fileContext.directoryURL) }
+        let context = makeClipboardStore(fileURL: fileContext.fileURL)
+        defer { context.defaults.removePersistentDomain(forName: context.suiteName) }
+        let store = context.store
+        let old = Date(timeIntervalSince1970: 1_000)
+        let now = old.addingTimeInterval(3 * 86_400)
+        let png1 = try makePNG(width: 4, height: 3)
+        let png2 = try makePNG(width: 5, height: 3)
+
+        XCTAssertTrue(store.ingestImage(png1, width: 4, height: 3, at: old))
+        XCTAssertTrue(store.ingestImage(png2, width: 5, height: 3, at: now))
+        store.ingest("old text", at: old)
+        let expiredEntry = try XCTUnwrap(store.entries.first(where: { $0.imageWidth == 4 }))
+        let expiredURL = try XCTUnwrap(store.imageURL(for: expiredEntry))
+        let pinnedEntry = try XCTUnwrap(store.entries.first(where: { $0.imageWidth == 5 }))
+        store.togglePin(id: pinnedEntry.id)
+
+        // 8 天后：两条图片都超过 7 天，但固定的那条保留。
+        store.pruneExpiredMedia(now: now.addingTimeInterval(8 * 86_400))
+        XCTAssertNil(store.entries.first(where: { $0.id == expiredEntry.id }))
+        XCTAssertNotNil(store.entries.first(where: { $0.id == pinnedEntry.id }))
+        XCTAssertTrue(store.entries.contains(where: { $0.text == "old text" }))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: expiredURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: try XCTUnwrap(store.imageURL(for: pinnedEntry)).path
+        ))
+
+        // 新复制的未固定图片在清理时删除，固定图片和文字保留。
+        let png3 = try makePNG(width: 6, height: 3)
+        XCTAssertTrue(store.ingestImage(png3, width: 6, height: 3, at: now.addingTimeInterval(9 * 86_400)))
+        XCTAssertEqual(store.mediaEntryCount, 2)
+        XCTAssertEqual(store.unpinnedMediaEntryCount, 1)
+        store.clearMediaEntries()
+        XCTAssertEqual(store.mediaEntryCount, 1)
+        XCTAssertNotNil(store.entries.first(where: { $0.id == pinnedEntry.id }))
+        XCTAssertTrue(store.entries.contains(where: { $0.text == "old text" }))
+
+        // 保留时间设为 0 表示不自动清理。
+        store.setMediaRetentionDays(0)
+        store.pruneExpiredMedia(now: now.addingTimeInterval(400 * 86_400))
+        XCTAssertNotNil(store.entries.first(where: { $0.id == pinnedEntry.id }))
+        XCTAssertEqual(context.defaults.integer(forKey: ClipboardHistoryStore.mediaRetentionDaysDefaultsKey), 0)
+    }
+
     private func makeClipboardStore(fileURL: URL? = nil) -> (
         store: ClipboardHistoryStore,
         defaults: UserDefaults,
@@ -228,5 +384,26 @@ final class PersonalToolsTests: XCTestCase {
             .appendingPathComponent("CoolRun.PersonalToolsTests.\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
         return (directoryURL, directoryURL.appendingPathComponent(filename))
+    }
+
+    private func makePNG(width: Int, height: Int) throws -> Data {
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: width,
+            pixelsHigh: height,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ))
+        if let data = rep.bitmapData {
+            for index in 0..<(rep.bytesPerRow * height) {
+                data[index] = UInt8((index * 7) & 0xFF)
+            }
+        }
+        return try XCTUnwrap(rep.representation(using: .png, properties: [:]))
     }
 }

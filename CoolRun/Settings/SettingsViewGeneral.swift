@@ -64,9 +64,11 @@ extension SettingsView {
                         ))
                         .labelsHidden()
                         .toggleStyle(.switch)
+                        .controlSize(.small)
                     }
                     .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 40)
 
                     if let statusMessage = launchAtLogin.statusMessage {
                         Divider().padding(.horizontal, 14)
@@ -201,6 +203,72 @@ extension SettingsView {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
                     }
+                }
+            }
+
+            SettingsCard(
+                icon: "clock.arrow.circlepath",
+                title: LocalizedString.settings("clipboard_history"),
+                description: LocalizedString.settings("clipboard_history_desc")
+            ) {
+                VStack(spacing: 0) {
+                    let limitTitle = LocalizedString.settings("clipboard_history_limit")
+                    settingsPickerRow(icon: "list.number", title: limitTitle) {
+                        Picker(limitTitle, selection: Binding(
+                            get: { ClipboardHistoryStore.shared.historyLimit },
+                            set: { ClipboardHistoryStore.shared.setHistoryLimit($0) }
+                        )) {
+                            ForEach(ClipboardHistoryStore.historyLimitOptions, id: \.self) { option in
+                                Text(LocalizedString.l(
+                                    settings.language,
+                                    en: "\(option) entries",
+                                    zh: "\(option) 条",
+                                    ja: "\(option) 件",
+                                    ko: "\(option)개"
+                                ))
+                                .tag(option)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                    }
+
+                    Divider().padding(.horizontal, 14)
+
+                    MonitorToggleRow(
+                        icon: "photo.on.rectangle.angled",
+                        title: LocalizedString.settings("clipboard_media_toggle"),
+                        isOn: Binding(
+                            get: { ClipboardHistoryStore.shared.isMediaCaptureEnabled },
+                            set: { ClipboardHistoryStore.shared.setMediaCaptureEnabled($0) }
+                        )
+                    )
+
+                    Divider().padding(.horizontal, 14)
+
+                    let retentionTitle = LocalizedString.settings("clipboard_media_retention")
+                    settingsPickerRow(icon: "timer", title: retentionTitle) {
+                        Picker(retentionTitle, selection: Binding(
+                            get: { ClipboardHistoryStore.shared.mediaRetentionDays },
+                            set: { ClipboardHistoryStore.shared.setMediaRetentionDays($0) }
+                        )) {
+                            ForEach(ClipboardHistoryStore.mediaRetentionOptions, id: \.self) { option in
+                                Text(clipboardRetentionLabel(option))
+                                    .tag(option)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                    }
+
+                    Divider().padding(.horizontal, 14)
+
+                    Text(LocalizedString.settings("clipboard_media_retention_note"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
                 }
             }
 
@@ -404,5 +472,20 @@ struct DiagnosticsPatrolSettingsCard: View {
             return LocalizedString.l(lang, en: "Checked \(stamp) · \(first.title)", zh: "\(stamp) 检查过 · \(first.title)", ja: "\(stamp) に確認 · \(first.title)", ko: "\(stamp) 점검 · \(first.title)")
         }
         return LocalizedString.l(lang, en: "Checked \(stamp) · All good", zh: "\(stamp) 检查过 · 一切正常", ja: "\(stamp) に確認 · 異常なし", ko: "\(stamp) 점검 · 모두 정상")
+    }
+}
+
+extension SettingsView {
+    func clipboardRetentionLabel(_ days: Int) -> String {
+        if days == 0 {
+            return LocalizedString.settings("clipboard_retention_never")
+        }
+        return LocalizedString.l(
+            settings.language,
+            en: "\(days) day(s)",
+            zh: "\(days) 天",
+            ja: "\(days) 日",
+            ko: "\(days)일"
+        )
     }
 }

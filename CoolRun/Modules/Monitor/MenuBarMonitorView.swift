@@ -91,7 +91,11 @@ struct MenuBarMonitorView: View {
         .onReceive(router.$request.compactMap { $0 }) { request in
             viewMode = request.mode
         }
-        .background(showsClassicMonitor ? .clear : AppTheme.canvas(colorScheme))
+        .background {
+            if !showsClassicMonitor {
+                Rectangle().fill(.ultraThinMaterial)
+            }
+        }
     }
 
     private var navigationRail: some View {

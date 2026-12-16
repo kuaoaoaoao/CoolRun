@@ -12,6 +12,7 @@ struct NotesView: View {
     @State private var editorContext: NoteEditorContext?
     @State private var showsGroupManager = false
     @State private var notePendingDelete: NoteRecord?
+    @State private var hoveredNoteID: UUID?
 
     @MainActor
     init() {
@@ -192,7 +193,7 @@ struct NotesView: View {
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         Text(relativeTime(note.updatedAt))
-                            .font(.system(size: 8.5))
+                            .font(.system(size: 10))
                             .foregroundStyle(AppTheme.textSecondary(colorScheme))
                     }
 
@@ -210,7 +211,7 @@ struct NotesView: View {
                             ?? LocalizedString.l(lang, en: "Ungrouped", zh: "未分组", ja: "未分類", ko: "미분류"),
                         systemImage: note.groupID == nil ? "tray" : "folder.fill"
                     )
-                    .font(.system(size: 8.5, weight: .medium))
+                    .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(AppTheme.textSecondary(colorScheme).opacity(0.9))
                 }
                 .contentShape(Rectangle())
@@ -219,6 +220,7 @@ struct NotesView: View {
             }
             .buttonStyle(RowHighlightButtonStyle())
 
+            let showsActions = hoveredNoteID == note.id
             VStack(spacing: 3) {
                 Button { store.togglePin(id: note.id) } label: {
                     Image(systemName: note.isPinned ? "pin.fill" : "pin")
@@ -226,25 +228,38 @@ struct NotesView: View {
                 }
                 .buttonStyle(PressableButtonStyle(scale: 0.86, reduceMotion: reduceMotion))
                 .foregroundStyle(note.isPinned ? AppTheme.accent : AppTheme.textSecondary(colorScheme))
+                .opacity((showsActions || note.isPinned) ? 1 : 0)
+                .allowsHitTesting(showsActions || note.isPinned)
                 .help(note.isPinned
                     ? LocalizedString.l(lang, en: "Unpin", zh: "取消固定", ja: "固定解除", ko: "고정 해제")
                     : LocalizedString.l(lang, en: "Pin", zh: "固定", ja: "固定", ko: "고정"))
 
                 Button { notePendingDelete = note } label: {
                     Image(systemName: "trash")
-                        .frame(width: 22, height: 20)
+                        .hitTarget(width: 26, height: 24)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle(scale: 0.86, reduceMotion: reduceMotion))
                 .foregroundStyle(AppTheme.textSecondary(colorScheme))
+                .opacity(showsActions ? 1 : 0)
+                .allowsHitTesting(showsActions)
                 .help(LocalizedString.common("delete", lang: lang))
             }
-            .font(.system(size: 9.5, weight: .semibold))
+            .font(.system(size: 10, weight: .semibold))
             .padding(.horizontal, 5)
         }
         .background(AppTheme.surface(colorScheme), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(AppTheme.stroke(colorScheme), lineWidth: 0.5)
+        }
+        .onHover { isHovering in
+            withAnimation(.easeOut(duration: 0.12)) {
+                if isHovering {
+                    hoveredNoteID = note.id
+                } else if hoveredNoteID == note.id {
+                    hoveredNoteID = nil
+                }
+            }
         }
     }
 
@@ -295,10 +310,17 @@ struct NotesView: View {
         if !store.groups.contains(where: { $0.id == id }) { selectedFilter = .ungrouped }
     }
 
-    private func relativeTime(_ date: Date) -> String {
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
-        formatter.locale = lang.locale
         formatter.unitsStyle = .abbreviated
+        return formatter
+    }()
+
+    private func relativeTime(_ date: Date) -> String {
+        let formatter = Self.relativeFormatter
+        if formatter.locale != lang.locale {
+            formatter.locale = lang.locale
+        }
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 }

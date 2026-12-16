@@ -229,7 +229,7 @@ final class InterfaceRenderTests: XCTestCase {
             .appendingPathComponent("coolrun-coin-styles-preview.png")
         try pngData.write(to: output)
 
-        XCTAssertEqual(motions.count * appearances.count, 25)
+        XCTAssertEqual(motions.count * appearances.count, 30)
         XCTAssertFalse(pngData.isEmpty)
     }
 

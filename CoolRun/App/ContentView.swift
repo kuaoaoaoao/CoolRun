@@ -11,10 +11,10 @@ enum ViewMode: String, CaseIterable, Sendable {
     case gold
     case calendar
     case english
-    case notes
     case clipboard
-    case diagnostics
+    case notes
     case aiAssistant
+    case diagnostics
 
     var icon: String {
         switch self {
@@ -51,10 +51,10 @@ enum ViewMode: String, CaseIterable, Sendable {
         case .gold: return "2"
         case .calendar: return "3"
         case .english: return "4"
+        case .clipboard: return "5"
         case .notes: return "6"
-        case .clipboard: return "7"
+        case .aiAssistant: return "7"
         case .diagnostics: return "8"
-        case .aiAssistant: return "9"
         }
     }
 

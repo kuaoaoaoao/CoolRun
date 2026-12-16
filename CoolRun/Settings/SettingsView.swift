@@ -38,8 +38,8 @@ struct SettingsView: View {
                     ScrollView(.vertical) {
                         categoryContent
                             .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 14)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 18)
                             .frame(width: pane.size.width, alignment: .topLeading)
                     }
                     .id(selectedCategory)
@@ -96,7 +96,7 @@ struct SettingsView: View {
         .padding(.vertical, 14)
         .frame(width: 158)
         .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(AppTheme.chromeSurface(colorScheme))
+        .background(.ultraThinMaterial)
     }
 
     private var sidebarGroups: some View {
@@ -165,8 +165,8 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 13)
         .background(AppTheme.chromeSurface(colorScheme))
     }
 }

@@ -172,6 +172,31 @@ final class ClipboardQuickPasteController {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
     }
 
+    /// Writes `text` to the pasteboard and, when Accessibility is granted,
+    /// dispatches a ⌘V keystroke after `delay` so a closing floating panel can
+    /// return focus to the frontmost app first.
+    static func pasteTextToActiveApp(_ text: String, delay: TimeInterval = 0.08) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(text, forType: .string)
+        NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+        guard AXIsProcessTrusted() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Self.postPasteKeystroke()
+        }
+    }
+
+    /// Copies a clipboard-history entry (text, image or files) and, when
+    /// Accessibility is granted, dispatches ⌘V after `delay`.
+    static func pasteClipboardEntry(id: UUID, delay: TimeInterval = 0.08) {
+        guard ClipboardHistoryStore.shared.copyToPasteboard(id: id) else { return }
+        NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+        guard AXIsProcessTrusted() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            Self.postPasteKeystroke()
+        }
+    }
+
     private static func postPasteKeystroke() {
         let source = CGEventSource(stateID: .combinedSessionState)
         guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: 9 /* v */, keyDown: true),

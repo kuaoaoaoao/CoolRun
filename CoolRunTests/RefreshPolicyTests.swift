@@ -22,7 +22,7 @@ final class RefreshPolicyTests: XCTestCase {
     }
 
     func testCoinAppearanceChoicesRemainAvailable() {
-        XCTAssertEqual(MenuBarCoinAppearance.allCases.count, 5)
+        XCTAssertEqual(MenuBarCoinAppearance.allCases.count, 6)
         XCTAssertTrue(MenuBarCoinAppearance.allCases.allSatisfy { appearance in
             !appearance.displayName(lang: .chinese).isEmpty
         })

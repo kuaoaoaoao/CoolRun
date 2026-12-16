@@ -495,6 +495,27 @@ final class PetModel {
         }
     }
 
+    @ObservationIgnored private var lastSystemEmpathyAt = Date.distantPast
+
+    /// 轻度响应本机高负载/高温：带 15 分钟冷却，不打扰工作，只偶发冒汗提醒。
+    func reactToSystemLoad(cpuUsage: Double, cpuTemp: Double?) {
+        guard mood == .idle, !isSleeping, !isDragging, bubble == nil else { return }
+        let now = Date()
+        guard now.timeIntervalSince(lastSystemEmpathyAt) >= 900 else { return }
+        let isHot = (cpuTemp ?? 0) >= 88
+        let isBusy = cpuUsage >= 0.85
+        guard isHot || isBusy else { return }
+
+        lastSystemEmpathyAt = now
+        play(.shake)
+        spawn(.sweat, count: 2, at: CGPoint(x: 0.72, y: 0.24))
+        let lang = AppSettings.shared.language
+        let line = isHot
+            ? LocalizedString.l(lang, en: "Mac feels warm… want to check monitor?", zh: "电脑有点热呢，要看看监控吗？", ja: "少し熱いかも…モニターを見ますか？", ko: "Mac이 조금 뜨거워요… 모니터를 볼까요?")
+            : LocalizedString.l(lang, en: "Fans are working hard…", zh: "风扇有点忙呢，看看是谁在跑？", ja: "CPU が少し忙しそうです…", ko: "CPU가 꽤 바빠 보여요…")
+        say(line, seconds: 4.5)
+    }
+
     private func say(_ text: String?, seconds: Double?) {
         bubbleToken += 1
         let token = bubbleToken
@@ -516,6 +537,13 @@ final class PetModel {
     /// 溜达、转圈这类大动作占小头（不然一直在动，吵）。
     private func playIdleAction() {
         guard mood == .idle, !isDragging, !isSleeping, !airborne, !isGliding, action == .none else { return }
+
+        // 深夜（23:00–05:00）多打点哈欠，增加昼夜陪伴感
+        let hour = Calendar.current.component(.hour, from: Date())
+        if (hour >= 23 || hour < 5), Int.random(in: 0..<100) < 28 {
+            play(.yawn)
+            return
+        }
 
         switch Int.random(in: 0..<100) {
         case ..<16: play(.lookLeft)

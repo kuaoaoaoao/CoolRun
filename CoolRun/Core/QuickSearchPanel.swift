@@ -25,6 +25,7 @@ final class QuickSearchModel {
 
     private(set) var results: [QuickSearchItem] = []
     private(set) var selection = 0
+    private(set) var focusTrigger = 0
 
     @ObservationIgnored private var allItems: [QuickSearchItem] = []
 
@@ -33,6 +34,7 @@ final class QuickSearchModel {
         allItems = QuickSearchIndex.build()
         category = nil
         query = ""
+        focusTrigger &+= 1
     }
 
     private func recompute() {
@@ -56,7 +58,7 @@ final class QuickSearchModel {
     }
 
     /// 执行结果。返回后调用方负责把面板关掉。
-    func perform(_ item: QuickSearchItem) {
+    func perform(_ item: QuickSearchItem, pasteIfPossible: Bool = true) {
         switch item.action {
         case .openModule(let mode):
             AppNavigationRouter.shared.open(mode)
@@ -66,9 +68,21 @@ final class QuickSearchModel {
             AppNavigationRouter.shared.open(.notes)
 
         case .copyText(let text):
-            let pasteboard = NSPasteboard.general
-            pasteboard.clearContents()
-            pasteboard.setString(text, forType: .string)
+            if pasteIfPossible {
+                ClipboardQuickPasteController.pasteTextToActiveApp(text)
+            } else {
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                pasteboard.setString(text, forType: .string)
+                NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+            }
+
+        case .copyClipboardEntry(let id):
+            if pasteIfPossible {
+                ClipboardQuickPasteController.pasteClipboardEntry(id: id)
+            } else if ClipboardHistoryStore.shared.copyToPasteboard(id: id) {
+                NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .default)
+            }
 
         case .runRecipe(let id):
             guard let recipe = AgentRecipeStore.shared.recipe(id: id) else { return }
@@ -218,7 +232,6 @@ final class QuickSearchController {
             panel.setFrame(NSRect(origin: origin, size: Self.panelSize), display: false)
         }
 
-        NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         isVisible = true
         installKeyMonitor()
@@ -295,8 +308,9 @@ final class QuickSearchController {
             return true
         case 36, 76:  // return / enter
             if let item = model.selectedItem {
+                let copyOnly = event.modifierFlags.contains(.command)
                 hide()
-                model.perform(item)
+                model.perform(item, pasteIfPossible: !copyOnly)
             }
             return true
         default:
@@ -324,7 +338,7 @@ struct QuickSearchView: View {
                 searchRow
                 categoryFilters
             }
-            .background(AppTheme.chromeSurface(colorScheme))
+            .background(Color.primary.opacity(colorScheme == .dark ? 0.04 : 0.025))
 
             Rectangle()
                 .fill(AppTheme.stroke(colorScheme))
@@ -344,6 +358,9 @@ struct QuickSearchView: View {
                                     row(item, isSelected: index == model.selection)
                                 }
                                 .buttonStyle(.plain)
+                                .onHover { isHovering in
+                                    if isHovering { model.select(index) }
+                                }
                                 .accessibilityAddTraits(index == model.selection ? .isSelected : [])
                                 .id(item.id)
                             }
@@ -363,7 +380,7 @@ struct QuickSearchView: View {
             footer
         }
         .frame(width: QuickSearchController.panelSize.width, height: QuickSearchController.panelSize.height)
-        .background(AppTheme.surface(colorScheme))
+        .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -371,6 +388,7 @@ struct QuickSearchView: View {
                 .allowsHitTesting(false)
         )
         .onAppear { fieldFocused = true }
+        .onChange(of: model.focusTrigger) { _, _ in fieldFocused = true }
     }
 
     private var searchRow: some View {
@@ -541,7 +559,7 @@ struct QuickSearchView: View {
         switch item.action {
         case .openModule, .openNote:
             LocalizedString.l(lang, en: "Open", zh: "打开", ja: "開く", ko: "열기")
-        case .copyText:
+        case .copyText, .copyClipboardEntry:
             LocalizedString.l(lang, en: "Copy", zh: "复制", ja: "コピー", ko: "복사")
         case .runRecipe:
             LocalizedString.l(lang, en: "Use action", zh: "使用动作", ja: "アクションを使う", ko: "액션 사용")
