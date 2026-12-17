@@ -11,8 +11,12 @@ public enum ModuleKind
     Today,
     Monitor,
     Gold,
+    Calendar,
+    English,
     Notes,
     Clipboard,
+    Agent,
+    Diagnostics,
 }
 
 /// <summary>
@@ -77,11 +81,18 @@ public sealed class AppSettings
         set { _data.ClipboardCaptureEnabled = value; Save(); }
     }
 
-    /// <summary>剪贴板历史条数上限。默认 200。</summary>
+    /// <summary>剪贴板历史条数上限。默认 200，范围 50–1000（与核心 ClipboardLimits 一致）。</summary>
     public int ClipboardHistoryLimit
     {
-        get => _data.ClipboardHistoryLimit is >= 20 and <= 2000 ? _data.ClipboardHistoryLimit : 200;
-        set { _data.ClipboardHistoryLimit = Math.Clamp(value, 20, 2000); Save(); }
+        get => _data.ClipboardHistoryLimit is >= 50 and <= 1000 ? _data.ClipboardHistoryLimit : 200;
+        set { _data.ClipboardHistoryLimit = Math.Clamp(value, 50, 1000); Save(); }
+    }
+
+    /// <summary>未固定媒体（图片/文件）保留天数；0 表示不自动清理。默认 7 天。</summary>
+    public int ClipboardRetentionDays
+    {
+        get => _data.ClipboardRetentionDays is >= 0 and <= 365 ? _data.ClipboardRetentionDays : 7;
+        set { _data.ClipboardRetentionDays = Math.Clamp(value, 0, 365); Save(); }
     }
 
     /// <summary>面板失焦时自动收起。默认开启（托盘面板的常规行为）。</summary>
@@ -100,6 +111,31 @@ public sealed class AppSettings
     {
         get => _data.UpdateFeedUrl ?? string.Empty;
         set { _data.UpdateFeedUrl = value.Trim(); Save(); }
+    }
+
+    /// <summary>AI 接入协议：openAIChat / openAIResponses / anthropicMessages / ollama。</summary>
+    public string AgentProtocol
+    {
+        get => string.IsNullOrWhiteSpace(_data.AgentProtocol) ? "openAIChat" : _data.AgentProtocol;
+        set { _data.AgentProtocol = value; Save(); }
+    }
+
+    public string AgentBaseUrl
+    {
+        get => _data.AgentBaseUrl ?? string.Empty;
+        set { _data.AgentBaseUrl = value.Trim(); Save(); }
+    }
+
+    public string AgentModel
+    {
+        get => _data.AgentModel ?? string.Empty;
+        set { _data.AgentModel = value.Trim(); Save(); }
+    }
+
+    public int EnglishDailyTarget
+    {
+        get => _data.EnglishDailyTarget is >= 1 and <= 100 ? _data.EnglishDailyTarget : 10;
+        set { _data.EnglishDailyTarget = Math.Clamp(value, 1, 100); Save(); }
     }
 
     /// <summary>可见模块，按 ModuleKind 顺序排列。</summary>
@@ -139,17 +175,49 @@ public sealed class AppSettings
 
     // MARK: - 内部
 
+    private const int CurrentVisibleModulesVersion = 2;
+
     private void Normalize()
     {
         // 老版本文件缺字段时补齐，避免读到 null 后各处再判空
         _data.VisibleModules ??= AllModules.Select(kind => kind.ToString()).ToList();
         _data.Language ??= DefaultLanguage();
+
+        // 新增模块后，老用户的 visibleModules 里不会有新模块；按版本补一次。
+        if (_data.VisibleModulesVersion < CurrentVisibleModulesVersion)
+        {
+            var stored = _data.VisibleModules
+                .Select(name => Enum.TryParse<ModuleKind>(name, ignoreCase: true, out var kind) ? kind : (ModuleKind?)null)
+                .Where(kind => kind is not null)
+                .Select(kind => kind!.Value)
+                .ToList();
+            if (stored.Count == 0)
+            {
+                stored = AllModules.ToList();
+            }
+            else
+            {
+                foreach (var added in new[] { ModuleKind.Calendar, ModuleKind.English, ModuleKind.Agent, ModuleKind.Diagnostics })
+                {
+                    if (!stored.Contains(added)) stored.Add(added);
+                }
+            }
+            _data.VisibleModules = stored.OrderBy(kind => (int)kind).Select(kind => kind.ToString()).ToList();
+            _data.VisibleModulesVersion = CurrentVisibleModulesVersion;
+            Save();
+        }
     }
 
     private static string DefaultLanguage()
     {
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
-        return culture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
+        return culture.TwoLetterISOLanguageName.ToLowerInvariant() switch
+        {
+            "zh" => "zh",
+            "ja" => "ja",
+            "ko" => "ko",
+            _ => "en",
+        };
     }
 
     private void Save() => _store.Save(_data);
@@ -163,8 +231,14 @@ public sealed class AppSettings
         public bool ShowGoldInTray { get; set; } = true;
         public bool ClipboardCaptureEnabled { get; set; } = true;
         public int ClipboardHistoryLimit { get; set; } = 200;
+        public int ClipboardRetentionDays { get; set; } = 7;
         public bool HideOnBlur { get; set; } = true;
         public List<string>? VisibleModules { get; set; }
+        public int VisibleModulesVersion { get; set; }
         public string? UpdateFeedUrl { get; set; }
+        public string? AgentProtocol { get; set; }
+        public string? AgentBaseUrl { get; set; }
+        public string? AgentModel { get; set; }
+        public int EnglishDailyTarget { get; set; } = 10;
     }
 }

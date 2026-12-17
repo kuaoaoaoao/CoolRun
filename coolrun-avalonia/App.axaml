@@ -1,4 +1,4 @@
-<Application xmlns="https://github.com/avaloniaui"
+<Application xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CoolRun.App">
   <Application.Styles>
@@ -14,11 +14,11 @@
                 Clicked="OnTrayClicked">
         <TrayIcon.Menu>
           <NativeMenu>
-            <NativeMenuItem Header="显示 / 隐藏" Click="OnToggleMenuClicked" />
+            <NativeMenuItem Header="{core:Loc '显示 / 隐藏'}" Click="OnToggleMenuClicked" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Header="设置…" Click="OnSettingsMenuClicked" />
+            <NativeMenuItem Header="{core:Loc '设置…'}" Click="OnSettingsMenuClicked" />
             <NativeMenuItemSeparator />
-            <NativeMenuItem Header="退出 CoolRun" Click="OnQuitMenuClicked" />
+            <NativeMenuItem Header="{core:Loc '退出 CoolRun'}" Click="OnQuitMenuClicked" />
           </NativeMenu>
         </TrayIcon.Menu>
       </TrayIcon>

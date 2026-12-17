@@ -1,46 +1,8 @@
 import AppKit
+import CoolRunCore
 import CryptoKit
 import Foundation
 import Observation
-
-enum ClipboardEntryKind: String, Codable, Sendable {
-    case text
-    case image
-    case files
-}
-
-struct ClipboardHistoryEntry: Codable, Identifiable, Equatable, Sendable {
-    let id: UUID
-    var text: String
-    var copiedAt: Date
-    var isPinned: Bool
-    var imageFileName: String? = nil
-    var imageWidth: Int? = nil
-    var imageHeight: Int? = nil
-    var filePaths: [String]? = nil
-
-    nonisolated var kind: ClipboardEntryKind {
-        if let filePaths, !filePaths.isEmpty { return .files }
-        if imageFileName != nil { return .image }
-        return .text
-    }
-
-    nonisolated var dedupeKey: String {
-        switch kind {
-        case .files:
-            return "files:" + (filePaths ?? []).sorted().joined(separator: "\n")
-        case .image:
-            return "image:" + (imageFileName ?? "")
-        case .text:
-            return "text:" + text
-        }
-    }
-}
-
-private struct ClipboardHistoryArchive: Codable {
-    var version = 1
-    var entries: [ClipboardHistoryEntry] = []
-}
 
 @MainActor
 @Observable
@@ -51,23 +13,19 @@ final class ClipboardHistoryStore {
         pasteboard: .general
     )
 
-    nonisolated static let entryLimit = 200
+    nonisolated static let entryLimit = ClipboardLimits.entryLimit
     nonisolated static let historyLimitDefaultsKey = "clipboard_history_limit"
-    nonisolated static let historyLimitOptions = [50, 100, 200, 500, 1000]
+    nonisolated static let historyLimitOptions = ClipboardLimits.historyLimitOptions
     nonisolated static let mediaCaptureDefaultsKey = "clipboard_media_capture_enabled"
     nonisolated static let mediaRetentionDaysDefaultsKey = "clipboard_media_retention_days"
-    nonisolated static let defaultMediaRetentionDays = 7
+    nonisolated static let defaultMediaRetentionDays = ClipboardLimits.defaultMediaRetentionDays
     /// 0 表示不自动清理。
-    nonisolated static let mediaRetentionOptions = [1, 7, 30, 90, 0]
-    /// 单条最多留这么多字节。
-    ///
-    /// 剪贴板里偶尔会进来几 MB 的东西（整页 HTML、整段 JSON）。留着它们不只是占
-    /// 磁盘：整个文件要重新编码落盘、分类要扫、SwiftUI 的 diff 也要比，每次复制
-    /// 都会卡一下。64 KB 足够放下一屏代码或一篇短文。
-    nonisolated static let textByteLimit = 64 * 1024
+    nonisolated static let mediaRetentionOptions = ClipboardLimits.mediaRetentionOptions
+    /// 单条最多留这么多字节（规则与说明见 `ClipboardLimits`）。
+    nonisolated static let textByteLimit = ClipboardLimits.textByteLimit
     /// 图片缩到最长边 1600 像素再存，够看清截图，又不至于把磁盘撑爆。
-    nonisolated static let imageMaxPixelDimension = 1600
-    nonisolated static let imageByteLimit = 8 * 1024 * 1024
+    nonisolated static let imageMaxPixelDimension = ClipboardLimits.imageMaxPixelDimension
+    nonisolated static let imageByteLimit = ClipboardLimits.imageByteLimit
     nonisolated static let monitoringDefaultsKey = "clipboard_history_monitoring_enabled"
     private static let ignoredPasteboardTypes = [
         NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"),
@@ -333,59 +291,22 @@ final class ClipboardHistoryStore {
 
     /// 超长文本按 UTF-8 字节截断，并留一句说明，避免"复制回去少了半截"的困惑。
     nonisolated static func clamped(_ text: String, lang: AppLanguage) -> String {
-        let utf8 = text.utf8
-        guard utf8.count > textByteLimit else { return text }
-        let head = String(decoding: utf8.prefix(textByteLimit), as: UTF8.self)
-        return head + truncationMarker(lang: lang)
+        ClipboardLimits.clampedText(text, marker: truncationMarker(lang: lang))
     }
 
     nonisolated static func sanitizedLimit(_ value: Int) -> Int {
-        min(max(value, 10), 2000)
+        ClipboardLimits.sanitizedLimit(value)
     }
 
     nonisolated static func sanitizedRetentionDays(_ value: Int) -> Int {
-        guard value >= 0 else { return defaultMediaRetentionDays }
-        return min(value, 365)
+        ClipboardLimits.sanitizedRetentionDays(value)
     }
 
     nonisolated static func retained(
         _ source: [ClipboardHistoryEntry],
         limit: Int = entryLimit
     ) -> [ClipboardHistoryEntry] {
-        let safeLimit = max(0, limit)
-        var uniqueByKey: [String: ClipboardHistoryEntry] = [:]
-        for entry in source.sorted(by: { $0.copiedAt < $1.copiedAt }) {
-            let key = entry.dedupeKey
-            if let existing = uniqueByKey[key] {
-                uniqueByKey[key] = ClipboardHistoryEntry(
-                    id: existing.id,
-                    text: entry.text,
-                    copiedAt: max(existing.copiedAt, entry.copiedAt),
-                    isPinned: existing.isPinned || entry.isPinned,
-                    imageFileName: entry.imageFileName ?? existing.imageFileName,
-                    imageWidth: entry.imageWidth ?? existing.imageWidth,
-                    imageHeight: entry.imageHeight ?? existing.imageHeight,
-                    filePaths: entry.filePaths ?? existing.filePaths
-                )
-            } else {
-                uniqueByKey[key] = entry
-            }
-        }
-
-        var retained = uniqueByKey.values.sorted(by: Self.precedes)
-        while retained.count > safeLimit {
-            if let oldestUnpinned = retained.indices.reversed().first(where: { !retained[$0].isPinned }) {
-                retained.remove(at: oldestUnpinned)
-            } else {
-                retained.removeLast()
-            }
-        }
-        return retained
-    }
-
-    nonisolated private static func precedes(_ lhs: ClipboardHistoryEntry, _ rhs: ClipboardHistoryEntry) -> Bool {
-        if lhs.isPinned != rhs.isPinned { return lhs.isPinned && !rhs.isPinned }
-        return lhs.copiedAt > rhs.copiedAt
+        ClipboardRetention.retained(source, limit: limit)
     }
 
     /// Checks the pasteboard once. Kept internal so pause/resume behavior can be
@@ -513,8 +434,9 @@ final class ClipboardHistoryStore {
 
     private func pruneExpiredMediaEntries(now: Date) {
         guard mediaRetentionDays > 0 else { return }
-        let cutoff = now.addingTimeInterval(-TimeInterval(mediaRetentionDays) * 86_400)
-        entries.removeAll { $0.kind != .text && !$0.isPinned && $0.copiedAt < cutoff }
+        entries.removeAll {
+            ClipboardRetention.isExpired($0, retentionDays: mediaRetentionDays, now: now)
+        }
     }
 
     private func removeOrphanedImageFiles() {
@@ -531,7 +453,7 @@ final class ClipboardHistoryStore {
     }
 
     private func sortEntries() {
-        entries.sort(by: Self.precedes)
+        entries.sort(by: ClipboardRetention.precedes)
     }
 
     private func load() {
@@ -554,9 +476,11 @@ final class ClipboardHistoryStore {
             return updated
         }
         if mediaRetentionDays > 0 {
-            let cutoff = Date().addingTimeInterval(-TimeInterval(mediaRetentionDays) * 86_400)
+            let now = Date()
             let before = migrated.count
-            migrated.removeAll { $0.kind != .text && !$0.isPinned && $0.copiedAt < cutoff }
+            migrated.removeAll {
+                ClipboardRetention.isExpired($0, retentionDays: mediaRetentionDays, now: now)
+            }
             if migrated.count != before { changed = true }
         }
         entries = migrated

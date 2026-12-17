@@ -1,50 +1,5 @@
+import CoolRunCore
 import Foundation
-
-// MARK: - 持久化记录
-
-/// 一周预测正式记录：每个上海自然日 + 模型版本最多一条。
-struct GoldWeeklyForecastRecord: Codable, Identifiable, Sendable, Equatable {
-    enum Status: String, Codable, Sendable {
-        case pending, validated, expired
-    }
-
-    let id: UUID
-    let forecast: GoldWeeklyForecast
-    let backtest: GoldWeeklyForecastBacktestSummary
-    var status: Status
-    var resolvedAt: Date?
-    var endPrice: Double?
-    var actualReturn: Double?
-    var actualDirection: GoldWeeklyForecastDirection?
-    var wasDirectionalHit: Bool?
-    var absoluteReturnError: Double?
-}
-
-extension GoldWeeklyForecastRecord {
-    /// 把持久化记录还原为 ready 快照；updatedAt 固定为生成时间，不得伪装为新预测。
-    nonisolated func frozenSnapshot(message: String) -> GoldWeeklyForecastSnapshot {
-        GoldWeeklyForecastSnapshot(
-            status: .ready,
-            forecast: forecast,
-            backtest: backtest,
-            message: message,
-            updatedAt: forecast.generatedAt
-        )
-    }
-}
-
-// MARK: - 独立复盘汇总
-
-/// 周预测汇总独立于 30 分钟自动校准，不得与 GoldPredictionLearningStore 相加。
-struct GoldWeeklyForecastSummary: Sendable, Equatable {
-    let totalCount: Int
-    let pendingCount: Int
-    let validatedCount: Int
-    let expiredCount: Int
-    let hitRate: Double?
-    let balancedAccuracy: Double?
-    let averageAbsoluteReturnError: Double?
-}
 
 // MARK: - Store
 

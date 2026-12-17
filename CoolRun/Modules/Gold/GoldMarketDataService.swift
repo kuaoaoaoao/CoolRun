@@ -1,61 +1,7 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - Models
-
-struct GoldRemotePricePoint: Equatable, Sendable {
-    let price: Double
-    let timestamp: Date
-}
-
-enum GoldHistoryRange: String, CaseIterable, Sendable {
-    case week = "w"
-    case month = "m"
-    case quarter = "q"
-    case halfYear = "h"
-    case year = "y"
-}
-
-/// 走势图展示范围：今日取官方分时，其余取历史日线
-enum GoldChartRange: String, CaseIterable, Sendable {
-    case today
-    case week
-    case month
-    case quarter
-    case halfYear
-    case year
-
-    // 金融通用缩写，无需本地化
-    var shortLabel: String {
-        switch self {
-        case .today: "1D"
-        case .week: "1W"
-        case .month: "1M"
-        case .quarter: "3M"
-        case .halfYear: "6M"
-        case .year: "1Y"
-        }
-    }
-
-    var historyRange: GoldHistoryRange? {
-        switch self {
-        case .today: nil
-        case .week: .week
-        case .month: .month
-        case .quarter: .quarter
-        case .halfYear: .halfYear
-        case .year: .year
-        }
-    }
-}
-
-struct GoldMultiSourcePrice: Identifiable, Equatable, Sendable {
-    let id = UUID()
-    let name: String
-    let price: Double
-    let change: Double?
-    let changeRatePercent: Double?
-    let updatedAt: Date?
-}
 
 // MARK: - 周预测历史窄协议
 

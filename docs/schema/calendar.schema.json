@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coolrun.local/schema/calendar.schema.json",
+  "title": "CoolRun Calendar",
+  "description": "生日与倒数日条目。macOS 端分别保存在 UserDefaults 的 JSON 数组中；便携备份放在 calendar 字段下。",
+  "$defs": {
+    "birthday": {
+      "type": "object",
+      "required": ["id", "name", "lunarMonth", "lunarDay", "isLeapMonth", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "lunarMonth": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "lunarDay": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "isLeapMonth": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+    "countdown": {
+      "type": "object",
+      "required": ["id", "name", "isLunar", "month", "day", "isLeapMonth", "repeatsAnnually", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" },
+        "isLunar": { "type": "boolean" },
+        "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "day": { "type": "integer", "minimum": 1, "maximum": 31 },
+        "isLeapMonth": { "type": "boolean" },
+        "repeatsAnnually": { "type": "boolean" },
+        "targetYear": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2200 },
+        "note": { "type": "string" }
+      }
+    }
+  },
+  "type": "object",
+  "required": ["birthdays", "countdowns"],
+  "additionalProperties": false,
+  "properties": {
+    "birthdays": { "type": "array", "items": { "$ref": "#/$defs/birthday" } },
+    "countdowns": { "type": "array", "items": { "$ref": "#/$defs/countdown" } }
+  }
+}

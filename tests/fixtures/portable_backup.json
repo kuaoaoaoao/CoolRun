@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-16T10:30:00Z",
+  "appVersion": "4.3.0",
+  "sourcePlatform": "macos",
+  "notes": {
+    "version": 1,
+    "groups": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "name": "Work",
+        "createdAt": "2026-12-16T09:00:00Z",
+        "updatedAt": "2026-12-16T09:00:00Z"
+      }
+    ],
+    "notes": [
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "title": "Release checklist",
+        "body": "Build and verify",
+        "groupID": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "isPinned": false,
+        "createdAt": "2026-12-16T09:01:00Z",
+        "updatedAt": "2026-12-16T09:01:00Z"
+      }
+    ]
+  },
+  "clipboard": {
+    "version": 1,
+    "entries": [
+      {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "text": "https://example.com",
+        "copiedAt": "2026-12-16T10:00:00Z",
+        "isPinned": true
+      }
+    ]
+  },
+  "calendar": {
+    "birthdays": [
+      {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "name": "Alex",
+        "lunarMonth": 8,
+        "lunarDay": 15,
+        "isLeapMonth": false,
+        "note": ""
+      }
+    ],
+    "countdowns": [
+      {
+        "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "name": "Launch",
+        "isLunar": false,
+        "month": 6,
+        "day": 7,
+        "isLeapMonth": false,
+        "repeatsAnnually": false,
+        "targetYear": 2027,
+        "note": "v4.3"
+      }
+    ]
+  }
+}

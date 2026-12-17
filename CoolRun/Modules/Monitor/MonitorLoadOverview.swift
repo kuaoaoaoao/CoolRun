@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 struct MonitorLoadOverview: View {

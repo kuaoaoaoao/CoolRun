@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// 「现在怎么办」卡片：动作、仓位、三个价位、理由与失效条件。

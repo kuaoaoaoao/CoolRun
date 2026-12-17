@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 import AppKit
 import UniformTypeIdentifiers
@@ -342,59 +343,4 @@ final class DataMigrationManager {
         alert.addButton(withTitle: LocalizedString.common("cancel"))
         return alert.runModal() == .alertFirstButtonReturn
     }
-}
-
-// MARK: - Data Models
-
-struct DataArchive: Codable {
-    let version: Int
-    let exportedAt: Date
-    let appVersion: String
-    let birthdays: [Birthday]
-    // v2 追加：倒数日（可选以兼容 v1 档案）
-    let countdownEvents: [CountdownEvent]?
-    let englishProgress: EnglishProgressData?
-    let goldPriceRecords: [GoldPriceRecord]
-    let goldPredictionLearningRecords: [GoldPredictionLearningRecord]
-    // v1.1 追加：交易流水（可选，兼容旧档案 decodeIfPresent）
-    let goldTrades: [GoldTradeRecord]?
-    let appSettings: SettingsData?
-    // v3 追加：一周预测记录（可选，兼容旧档案）
-    let goldWeeklyForecastRecords: [GoldWeeklyForecastRecord]?
-    var notesArchive: NotesArchive? = nil
-}
-
-// Extension to make GoldPredictionLearningRecord conform to Codable if needed
-// It already conforms to Codable, so no changes needed.
-
-struct EnglishProgressData: Codable {
-    let records: [String: EnglishItemProgress]
-    let activityDays: Set<String>
-    let learnedItemIDsByDay: [String: Set<String>]
-}
-
-struct SettingsData: Codable {
-    let language: String
-    let menuBarDisplayMode: String
-    let systemRefreshRate: String
-    let goldRefreshRate: String
-    let menuBarAnimationRate: String
-    let englishAccent: String
-    let englishStage: String
-    let englishTTSBackend: String
-    let englishNormalRate: Double
-    let englishSlowRate: Double
-    let englishVolume: Double
-    let englishRepeatCount: Int
-    let englishItemInterval: Double
-    let englishDailyTarget: Int
-    let englishShowTranslation: Bool
-    let englishSpeakTranslation: Bool
-    // v2 追加字段均为可选，旧备份可继续解码。
-    let goldHoldingGramsText: String?
-    let goldHoldingAverageCostText: String?
-    // v4 追加：面板模块显隐配置（可选，兼容旧档案）
-    let visibleTabs: [String]?
-    var appearance: String? = nil
-    var monitorLayout: String? = nil
 }

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 分析器输入

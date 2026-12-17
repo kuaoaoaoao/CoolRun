@@ -1,7 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="using:CoolRun.Core"
         x:Class="CoolRun.Controls.GroupNameDialog"
-        Title="新建分组"
+        Title="{core:Loc '新建分组'}"
         Width="280" Height="140"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
@@ -9,11 +10,11 @@
         Background="{StaticResource PanelBackgroundBrush}">
 
   <StackPanel Margin="16" Spacing="10">
-    <TextBlock Text="分组名称" Classes="label" />
-    <TextBox x:Name="NameBox" Watermark="例如：工作" FontSize="12.5" />
+    <TextBlock Text="{core:Loc '分组名称'}" Classes="label" />
+    <TextBox x:Name="NameBox" Watermark="{core:Loc '例如：工作'}" FontSize="12.5" />
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-      <Button Content="取消" Classes="segment" Padding="12,5" Click="OnCancelClicked" />
-      <Button Content="确定" Classes="segment" Padding="12,5"
+      <Button Content="{core:Loc '取消'}" Classes="segment" Padding="12,5" Click="OnCancelClicked" />
+      <Button Content="{core:Loc '确定'}" Classes="segment" Padding="12,5"
               Background="#334F8EF7" Foreground="{StaticResource AccentBrush}" Click="OnConfirmClicked" />
     </StackPanel>
   </StackPanel>

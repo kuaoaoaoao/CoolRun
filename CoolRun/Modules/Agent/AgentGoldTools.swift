@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 金价分析工具

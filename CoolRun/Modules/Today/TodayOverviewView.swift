@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 enum TodaySeverity: Int, Codable, Comparable, Sendable {

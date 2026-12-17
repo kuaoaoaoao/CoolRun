@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - LLM 配置错误

@@ -4,11 +4,18 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CoolRun.Core;
+using CoolRun.Modules.Agent;
+using CoolRun.Modules.Calendar;
 using CoolRun.Modules.Clipboard;
+using CoolRun.Modules.Diagnostics;
+using CoolRun.Modules.English;
 using CoolRun.Modules.Gold;
 using CoolRun.Modules.Monitor;
 using CoolRun.Modules.Notes;
@@ -30,11 +37,15 @@ public partial class MainWindow : Window
 
     private static readonly ModuleInfo[] Modules =
     [
-        new(ModuleKind.Today, "☀", "今天", () => new TodayPage()),
-        new(ModuleKind.Monitor, "▤", "系统监控", () => new MonitorPage()),
-        new(ModuleKind.Gold, "◈", "金价分析", () => new GoldPage()),
-        new(ModuleKind.Notes, "✎", "备忘录", () => new NotesPage()),
-        new(ModuleKind.Clipboard, "⧉", "剪贴板", () => new ClipboardPage()),
+        new(ModuleKind.Today, "☀", L.T("今天", "Today", "今日", "오늘"), () => new TodayPage()),
+        new(ModuleKind.Monitor, "▤", L.T("系统监控", "Monitor", "システム", "시스템"), () => new MonitorPage()),
+        new(ModuleKind.Gold, "◈", L.T("金价分析", "Gold", "金価格", "금 시세"), () => new GoldPage()),
+        new(ModuleKind.Calendar, "▦", L.T("日历", "Calendar", "カレンダー", "캘린더"), () => new CalendarPage()),
+        new(ModuleKind.English, "A", L.T("英语学习", "English", "英語学習", "영어 학습"), () => new EnglishPage()),
+        new(ModuleKind.Notes, "✎", L.T("备忘录", "Notes", "メモ", "메모"), () => new NotesPage()),
+        new(ModuleKind.Clipboard, "⧉", L.T("剪贴板", "Clipboard", "クリップボード", "클립보드"), () => new ClipboardPage()),
+        new(ModuleKind.Agent, "✦", L.T("AI 助手", "AI Assistant", "AI アシスタント", "AI 도우미"), () => new AgentPage()),
+        new(ModuleKind.Diagnostics, "◎", L.T("诊断", "Diagnostics", "診断", "진단"), () => new DiagnosticsPage()),
     ];
 
     private readonly Dictionary<ModuleKind, Control> _pages = new();
@@ -164,6 +175,7 @@ public partial class MainWindow : Window
 
     private void OnPanelOpened()
     {
+        ClipboardStore.Shared.PruneExpired();
         // 设置里可能改过模块可见性，每次打开都重建导航栏。
         BuildRail();
 
@@ -266,6 +278,34 @@ public partial class MainWindow : Window
                     clipboard.Reload();
                 }
                 break;
+
+            case ModuleKind.Calendar:
+                if (_pages.TryGetValue(ModuleKind.Calendar, out var calendarPage) && calendarPage is CalendarPage calendar)
+                {
+                    calendar.Reload();
+                }
+                break;
+
+            case ModuleKind.English:
+                if (_pages.TryGetValue(ModuleKind.English, out var englishPage) && englishPage is EnglishPage english)
+                {
+                    english.Reload();
+                }
+                break;
+
+            case ModuleKind.Agent:
+                if (_pages.TryGetValue(ModuleKind.Agent, out var agentPage) && agentPage is AgentPage agent)
+                {
+                    agent.Reload();
+                }
+                break;
+
+            case ModuleKind.Diagnostics:
+                if (_pages.TryGetValue(ModuleKind.Diagnostics, out var diagnosticsPage) && diagnosticsPage is DiagnosticsPage diagnostics)
+                {
+                    diagnostics.Reload();
+                }
+                break;
         }
     }
 
@@ -306,8 +346,8 @@ public partial class MainWindow : Window
         }
 
         var change = quote.ChangeRatePercent is { } rate ? $" {rate:+0.00;-0.00}%" : string.Empty;
-        FooterGold.Text = $"金 ¥{quote.CnyPerGram:F2}{change}";
-        FooterStatus.Text = $"更新 {DateTime.Now:HH:mm:ss}";
+        FooterGold.Text = L.T($"金 ¥{quote.CnyPerGram:F2}{change}", $"Gold ¥{quote.CnyPerGram:F2}{change}", $"金 ¥{quote.CnyPerGram:F2}{change}", $"금 ¥{quote.CnyPerGram:F2}{change}");
+        FooterStatus.Text = L.T($"更新 {DateTime.Now:HH:mm:ss}", $"Updated {DateTime.Now:HH:mm:ss}", $"更新 {DateTime.Now:HH:mm:ss}", $"업데이트 {DateTime.Now:HH:mm:ss}");
     }
 
     /// <summary>窗口收起时停掉所有定时器，避免后台空转。</summary>
@@ -354,13 +394,48 @@ public partial class MainWindow : Window
         _clipboardBusy = true;
         try
         {
-            var text = await clipboard.GetTextAsync();
-            if (string.IsNullOrWhiteSpace(text))
+            var changed = false;
+
+            // 1. 文件（DataFormats.Files / FileNames）
+            var fileNames = await clipboard.GetDataAsync(DataFormats.FileNames) as IEnumerable<string>;
+            if (fileNames is null && await clipboard.GetDataAsync(DataFormats.Files) is IEnumerable<IStorageItem> items)
             {
-                return;
+                fileNames = items.Select(item => item.TryGetLocalPath()).Where(path => !string.IsNullOrEmpty(path))!;
+            }
+            var paths = fileNames?.Where(path => !string.IsNullOrWhiteSpace(path)).ToList();
+            if (paths is { Count: > 0 })
+            {
+                changed = ClipboardStore.Shared.CaptureFiles(paths);
+            }
+            else
+            {
+                // 2. 图片（部分平台以 PNG 格式暴露剪贴板位图）
+                if (await clipboard.GetDataAsync("PNG") is { } imageData)
+                {
+                    byte[]? bytes = imageData switch
+                    {
+                        byte[] raw => raw,
+                        System.IO.MemoryStream stream => stream.ToArray(),
+                        _ => null,
+                    };
+                    if (bytes is not null)
+                    {
+                        changed = ClipboardStore.Shared.CaptureImage(bytes);
+                    }
+                }
+
+                // 3. 纯文本
+                if (!changed)
+                {
+                    var text = await clipboard.GetTextAsync();
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        changed = ClipboardStore.Shared.Capture(text);
+                    }
+                }
             }
 
-            if (!ClipboardStore.Shared.Capture(text))
+            if (!changed)
             {
                 return;
             }

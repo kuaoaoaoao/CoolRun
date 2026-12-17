@@ -1,3 +1,4 @@
+import CoolRunCore
 #if os(macOS)
 import AppKit
 import AVFoundation

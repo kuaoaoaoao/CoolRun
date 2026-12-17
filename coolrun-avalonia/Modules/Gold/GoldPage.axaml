@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="using:CoolRun.Controls"
              x:Class="CoolRun.Modules.Gold.GoldPage">
@@ -42,7 +42,7 @@
       <!-- 技术指标 -->
       <Border Classes="card">
         <StackPanel>
-          <TextBlock Classes="sectionTitle" Text="技术指标" />
+          <TextBlock Classes="sectionTitle" Text="{core:Loc '技术指标'}" />
           <UniformGrid x:Name="IndicatorGrid" Columns="2" />
           <TextBlock x:Name="TechHintText" Classes="hint" Text="--" Margin="0,8,0,0" TextWrapping="Wrap" />
         </StackPanel>
@@ -51,7 +51,7 @@
       <!-- 多平台金价 -->
       <Border Classes="card">
         <StackPanel>
-          <TextBlock Classes="sectionTitle" Text="多平台金价" />
+          <TextBlock Classes="sectionTitle" Text="{core:Loc '多平台金价'}" />
           <StackPanel x:Name="MultiSourceList" Spacing="2" />
         </StackPanel>
       </Border>

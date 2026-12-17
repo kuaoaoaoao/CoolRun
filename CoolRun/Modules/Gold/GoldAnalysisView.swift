@@ -1,3 +1,4 @@
+import CoolRunCore
 import Observation
 import SwiftUI
 import AppKit

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// DSH SDK 运行时的最小 JSON-RPC 客户端。

@@ -1,3 +1,4 @@
+import CoolRunCore
 //
 //  SMCReader.swift
 //  CoolRun

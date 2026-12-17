@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 输入框里以 `/` 开头的指令，本地解析，不走模型。

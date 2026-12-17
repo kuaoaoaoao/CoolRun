@@ -29,11 +29,9 @@ HAN = re.compile(r"[\u4e00-\u9fff]")
 
 # 数据文件与模型提示词：内容本身不是界面文案，不参与检查。
 WHITELIST = {
-    "CoolRun/Core/LocalizedString.swift",            # 本地化字典本身
     "CoolRun/Modules/English/EnglishVocabulary.swift",      # 词库数据
     "CoolRun/Modules/English/EnglishContentRepository.swift",  # 例句/文章数据
     "CoolRun/Core/HolidayService.swift",             # 节假日数据表
-    "CoolRun/Core/LunarCalendar.swift",              # 农历/节气名称表
     "CoolRun/Modules/Gold/GoldNewsClassifier.swift", # 新闻关键词表
     "CoolRun/Modules/Agent/AgentPrompts.swift",      # 给模型的提示词
     "CoolRun/Modules/Agent/AgentRecipe.swift",       # 配方（给模型看）
@@ -209,7 +207,7 @@ def scan(root: str):
     return findings, len(allowed), len(enum_values)
 
 
-DICT_PATH = "CoolRun/Core/LocalizedString.swift"
+DICT_PATH = "CoolRunCore/Sources/CoolRunCore/Localization/LocalizedString.swift"
 CATEGORY_FUNC = re.compile(r"static func (\w+)\(_ key: String[^)]*\)[^{]*\{")
 
 

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 新闻来源等级

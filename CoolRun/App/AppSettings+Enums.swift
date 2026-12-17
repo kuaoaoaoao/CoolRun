@@ -1,28 +1,8 @@
+import CoolRunCore
 import Foundation
 import SwiftUI
 import AppKit
 
-enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
-    case chinese = "zh"
-    case english = "en"
-    case japanese = "ja"
-    case korean = "ko"
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .chinese: return "简体中文"  // i18n-allow: 语言自称：每种语言用本语言名显示
-        case .english: return "English"
-        case .japanese: return "日本語"  // i18n-allow: 语言自称：每种语言用本语言名显示
-        case .korean: return "한국어"
-        }
-    }
-
-    var locale: Locale {
-        Locale(identifier: rawValue)
-    }
-}
 
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system

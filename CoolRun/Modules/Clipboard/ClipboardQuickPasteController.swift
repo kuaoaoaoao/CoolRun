@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import CoolRunCore
 import Carbon
 import CoreGraphics
 import Observation

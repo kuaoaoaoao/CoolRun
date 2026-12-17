@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "name": "Work",
+      "createdAt": "2026-12-16T09:00:00Z",
+      "updatedAt": "2026-12-16T09:00:00Z"
+    }
+  ],
+  "notes": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "title": "Release checklist",
+      "body": "Build and verify",
+      "groupID": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "isPinned": false,
+      "createdAt": "2026-12-16T09:01:00Z",
+      "updatedAt": "2026-12-16T09:01:00Z"
+    }
+  ]
+}

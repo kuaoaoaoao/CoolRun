@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// 从工具声明的 JSON Schema 里解析出来的一个字段。

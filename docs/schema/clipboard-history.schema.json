@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coolrun.local/schema/clipboard-history.schema.json",
+  "title": "ClipboardHistoryArchive",
+  "description": "CoolRun 剪切板历史文件（clipboard_history.json）。各端读写必须遵守同一结构。",
+  "type": "object",
+  "required": ["version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "档案格式版本，当前为 1"
+    },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["id", "text", "copiedAt", "isPinned"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "text": {
+          "type": "string",
+          "description": "文字内容；图片为 'Image W×H'；文件为文件名列表"
+        },
+        "copiedAt": { "type": "string", "format": "date-time" },
+        "isPinned": { "type": "boolean" },
+        "imageFileName": {
+          "type": "string",
+          "description": "clipboard_images/ 下的 PNG 文件名（仅图片记录）"
+        },
+        "imageWidth": { "type": "integer", "minimum": 1 },
+        "imageHeight": { "type": "integer", "minimum": 1 },
+        "filePaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "文件记录的原路径列表，只保存路径，不复制文件内容"
+        }
+      }
+    }
+  }
+}

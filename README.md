@@ -317,8 +317,20 @@ DMG 不会自动获得 Developer ID 签名或公证，公开发布时需要明�
 ## 平台状态
 
 - `CoolRun`：主要维护的 macOS SwiftUI + AppKit 应用；Xcode project、target 和 scheme 均使用 `CoolRun`。
+- `CoolRun-iOS`：iOS / iPadOS 首发版（同一 Xcode 工程中的 `CoolRun-iOS` target / scheme），已接入 Today、金价、日历、英语学习、备忘录、剪切板手动保存、AI 助手、设置与备份，支持 App Intents 快捷指令、WidgetKit 小组件、分享扩展（从其他 App 分享文字/图片到剪切板或备忘录），并通过 WatchConnectivity 向手表同步精简快照。
+- `CoolRun-watchOS`：watchOS 首发版（同一 Xcode 工程中的 `CoolRun-watchOS` target / scheme），提供 Today、金价小图、倒数日/生日、英语闪卡与备忘录速记，并支持 WidgetKit 表盘复杂功能。
+- `CoolRunCore`：macOS / iOS / watchOS 共享的本地 Swift Package（纯逻辑、模型、本地化与网络请求层），测试见 `swift test --package-path CoolRunCore`。
 - `coolrun-windows`：Tauri 实验版，不保证与 macOS 功能一致。
-- `coolrun-avalonia`：Avalonia 技术验证版本，不保证功能一致。
+- `coolrun-avalonia`：Avalonia 桌面版，已覆盖 Today、Monitor、Gold、Calendar、English、Notes、Clipboard、AI 助手、Diagnostics；支持 `--contract-test` 跑共享夹具测试。
+- 全平台（Windows / iOS / Linux / watchOS）方案见 [docs/cross-platform-plan.md](docs/cross-platform-plan.md)。
+
+iOS 模拟器构建：
+
+```bash
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer \
+xcodebuild -project CoolRun.xcodeproj -scheme CoolRun-iOS \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
 
 ## 金价数据说明
 

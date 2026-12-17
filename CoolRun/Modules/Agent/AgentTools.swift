@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 工具装配

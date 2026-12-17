@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 struct AppResidueRoot: Equatable, Sendable {

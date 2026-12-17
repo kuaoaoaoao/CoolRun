@@ -1,36 +1,5 @@
+import CoolRunCore
 import Foundation
-
-enum GoldStrategyVersion {
-    nonisolated static let current = "gold-rules-2026.07.17.2"
-}
-
-struct GoldStrategyCalibration: Equatable, Sendable {
-    nonisolated static let neutral = GoldStrategyCalibration(
-        confidenceMultiplier: 1,
-        exposureMultiplier: 1,
-        note: ""
-    )
-
-    let confidenceMultiplier: Double
-    let exposureMultiplier: Double
-    let note: String
-
-    var isNeutral: Bool {
-        abs(confidenceMultiplier - 1) < 0.001 && abs(exposureMultiplier - 1) < 0.001
-    }
-
-    /// 中性校准没有具体说明时给一句默认解释，展示层按当前语言取。
-    nonisolated func note(lang: AppLanguage) -> String {
-        guard note.isEmpty else { return note }
-        return LocalizedString.l(
-            lang,
-            en: "Collecting samples; auto-tuning stays off for now",
-            zh: "样本积累中，暂不自动调参",
-            ja: "サンプル蓄積中。当面は自動調整しません",
-            ko: "샘플을 쌓는 중이라 당분간 자동 조정하지 않습니다"
-        )
-    }
-}
 
 enum MarketRegime: String, CaseIterable, Sendable {
     case strongUptrend = "强势上涨"

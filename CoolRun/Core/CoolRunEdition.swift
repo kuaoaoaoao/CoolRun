@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 发行版本。

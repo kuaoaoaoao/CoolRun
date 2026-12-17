@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using CoolRun.Controls;
+using CoolRun.Core;
 using CoolRun.Services;
 
 namespace CoolRun.Modules.Notes;
@@ -49,8 +50,8 @@ public partial class NotesPage : UserControl
     {
         FilterStack.Children.Clear();
 
-        AddFilterChip("全部", NoteFilter.AllNotes);
-        AddFilterChip("未分组", NoteFilter.Ungrouped);
+        AddFilterChip(L.S("全部"), NoteFilter.AllNotes);
+        AddFilterChip(L.S("未分组"), NoteFilter.Ungrouped);
 
         foreach (var group in _store.Groups)
         {
@@ -60,7 +61,7 @@ public partial class NotesPage : UserControl
 
         var addGroupButton = new Button
         {
-            Content = "＋分组",
+            Content = L.S("＋分组"),
             Classes = { "segment" },
             Padding = new Thickness(8, 3),
             Width = double.NaN,
@@ -106,8 +107,8 @@ public partial class NotesPage : UserControl
 
         EmptyHint.IsVisible = notes.Count == 0;
         EmptyHint.Text = string.IsNullOrWhiteSpace(keyword)
-            ? "还没有笔记。点「新建」写第一条。"
-            : $"没有匹配「{keyword.Trim()}」的笔记。";
+            ? L.S("还没有笔记。点「新建」写第一条。")
+            : L.T($"没有匹配「{keyword.Trim()}」的笔记。", $"No notes match \"{keyword.Trim()}\".", $"「{keyword.Trim()}」に一致するメモはありません。", $"\"{keyword.Trim()}\"와 일치하는 메모가 없습니다.");
 
         foreach (var note in notes)
         {
@@ -121,7 +122,7 @@ public partial class NotesPage : UserControl
 
         var title = new TextBlock
         {
-            Text = string.IsNullOrWhiteSpace(note.Title) ? "（无标题）" : note.Title,
+            Text = string.IsNullOrWhiteSpace(note.Title) ? L.S("（无标题）") : note.Title,
             Foreground = PrimaryBrush,
             FontSize = 13,
             FontWeight = FontWeight.SemiBold,
@@ -156,7 +157,7 @@ public partial class NotesPage : UserControl
             : null;
         var stamp = note.UpdatedAt.ToLocalTime();
         var meta = stamp.Date == DateTime.Today
-            ? $"今天 {stamp:HH:mm}"
+            ? L.T($"今天 {stamp:HH:mm}", $"Today {stamp:HH:mm}", $"今日 {stamp:HH:mm}", $"오늘 {stamp:HH:mm}")
             : stamp.ToString("yyyy-MM-dd HH:mm");
         if (!string.IsNullOrEmpty(groupName))
         {
@@ -209,11 +210,15 @@ public partial class NotesPage : UserControl
 
         BuildGroupCombo(note.GroupId);
 
-        PinButton.Content = note.IsPinned ? "已置顶" : "置顶";
+        PinButton.Content = note.IsPinned ? L.S("已置顶") : L.S("置顶");
         DeleteButton.IsVisible = !isNew;
         EditorMetaText.Text = isNew
-            ? "新笔记"
-            : $"创建 {note.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} · 更新 {note.UpdatedAt.ToLocalTime():HH:mm}";
+            ? L.S("新笔记")
+            : L.T(
+                $"创建 {note.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} · 更新 {note.UpdatedAt.ToLocalTime():HH:mm}",
+                $"Created {note.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} · Updated {note.UpdatedAt.ToLocalTime():HH:mm}",
+                $"作成 {note.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} · 更新 {note.UpdatedAt.ToLocalTime():HH:mm}",
+                $"작성 {note.CreatedAt.ToLocalTime():yyyy-MM-dd HH:mm} · 수정 {note.UpdatedAt.ToLocalTime():HH:mm}");
 
         ListRoot.IsVisible = false;
         EditorRoot.IsVisible = true;
@@ -222,7 +227,7 @@ public partial class NotesPage : UserControl
 
     private void BuildGroupCombo(Guid? selectedGroupId)
     {
-        var options = new List<ComboBoxItem> { new() { Content = "未分组", Tag = (Guid?)null } };
+        var options = new List<ComboBoxItem> { new() { Content = L.S("未分组"), Tag = (Guid?)null } };
         foreach (var group in _store.Groups)
         {
             options.Add(new ComboBoxItem { Content = group.Name, Tag = (Guid?)group.Id });
@@ -264,7 +269,7 @@ public partial class NotesPage : UserControl
         CommitEditor();
         _store.TogglePin(_editing.Id);
         _editing = _store.Notes.FirstOrDefault(note => note.Id == _editing.Id) ?? _editing;
-        PinButton.Content = _editing.IsPinned ? "已置顶" : "置顶";
+        PinButton.Content = _editing.IsPinned ? L.S("已置顶") : L.S("置顶");
     }
 
     private void OnDeleteClicked(object? sender, RoutedEventArgs e)

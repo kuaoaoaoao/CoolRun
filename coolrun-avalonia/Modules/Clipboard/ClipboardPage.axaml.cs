@@ -6,6 +6,8 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using CoolRun.Core;
 using CoolRun.Services;
 
 namespace CoolRun.Modules.Clipboard;
@@ -36,16 +38,26 @@ public partial class ClipboardPage : UserControl
         var entries = _store.Query(SearchBox.Text);
         var total = _store.Entries.Count;
         var pinned = _store.Entries.Count(entry => entry.IsPinned);
+        var unpinnedMedia = _store.Entries.Count(entry => !entry.IsPinned && entry.Kind != ClipboardKind.Text);
+        var retentionDays = AppSettings.Shared.ClipboardRetentionDays;
 
         SummaryText.Text = total == 0
-            ? "还没有记录。复制点什么就会出现在这里。"
-            : $"共 {total} 条 · 置顶 {pinned} 条";
+            ? L.S("还没有记录。复制点什么就会出现在这里。")
+            : L.T($"共 {total} 条 · 置顶 {pinned} 条", $"{total} items · {pinned} pinned", $"合計 {total} 件 · 固定 {pinned} 件", $"총 {total}개 · 고정 {pinned}개");
+
+        MediaBanner.IsVisible = unpinnedMedia > 0 && retentionDays > 0;
+        MediaBannerText.Text = L.T(
+            $"有 {unpinnedMedia} 条未固定的图片/文件，将在 {retentionDays} 天后自动清理。",
+            $"{unpinnedMedia} unpinned image/file items will expire after {retentionDays} days.",
+            $"固定されていない画像/ファイル {unpinnedMedia} 件は {retentionDays} 日後に自動削除されます。",
+            $"고정되지 않은 이미지/파일 {unpinnedMedia}개는 {retentionDays}일 후 자동 삭제됩니다.");
+        ClearMediaButton.Content = L.S("清理未固定媒体");
 
         if (entries.Count == 0 && total > 0)
         {
             EntryList.Children.Add(new TextBlock
             {
-                Text = "没有匹配的内容。",
+                Text = L.S("没有匹配的内容。"),
                 Foreground = TertiaryBrush,
                 FontSize = 12,
                 Margin = new Thickness(0, 8, 0, 0),
@@ -70,6 +82,25 @@ public partial class ClipboardPage : UserControl
             MaxLines = 3,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        var content = new StackPanel { Spacing = 4 };
+        if (entry.Kind == ClipboardKind.Image && _store.ImagePath(entry) is { } imagePath && System.IO.File.Exists(imagePath))
+        {
+            try
+            {
+                var bitmap = new Bitmap(imagePath);
+                var image = new Image
+                {
+                    Source = bitmap,
+                    MaxWidth = 120,
+                    MaxHeight = 90,
+                    Stretch = Stretch.Uniform,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
+                content.Children.Add(image);
+            }
+            catch { }
+        }
+        content.Children.Add(text);
 
         var meta = new StackPanel
         {
@@ -79,7 +110,7 @@ public partial class ClipboardPage : UserControl
         };
         meta.Children.Add(new TextBlock
         {
-            Text = entry.KindLabel,
+            Text = KindLabel(entry),
             Foreground = TertiaryBrush,
             FontSize = 10,
         });
@@ -91,7 +122,7 @@ public partial class ClipboardPage : UserControl
         });
 
         var stack = new StackPanel { Spacing = 2 };
-        stack.Children.Add(text);
+        stack.Children.Add(content);
         stack.Children.Add(meta);
 
         // 右侧竖排：置顶 / 删除
@@ -157,23 +188,38 @@ public partial class ClipboardPage : UserControl
         return card;
     }
 
+    private static string KindLabel(ClipboardEntry entry)
+    {
+        if (entry.Kind == ClipboardKind.Image) return L.S("图片");
+        if (entry.Kind == ClipboardKind.Files) return L.S("文件");
+        var label = entry.KindLabel;
+        return label switch
+        {
+            "链接" => L.S("链接"),
+            "命令" => L.S("命令"),
+            "长文" => L.S("长文"),
+            "文本" => L.S("文本"),
+            _ => label,
+        };
+    }
+
     private static string FormatStamp(DateTimeOffset stamp)
     {
         var local = stamp.ToLocalTime();
         var delta = DateTimeOffset.Now - local;
         if (delta.TotalMinutes < 1)
         {
-            return "刚刚";
+            return L.S("刚刚");
         }
 
         if (delta.TotalMinutes < 60)
         {
-            return $"{(int)delta.TotalMinutes} 分钟前";
+            return L.T($"{(int)delta.TotalMinutes} 分钟前", $"{(int)delta.TotalMinutes}m ago", $"{(int)delta.TotalMinutes} 分前", $"{(int)delta.TotalMinutes}분 전");
         }
 
         if (local.Date == DateTime.Today)
         {
-            return $"今天 {local:HH:mm}";
+            return L.T($"今天 {local:HH:mm}", $"Today {local:HH:mm}", $"今日 {local:HH:mm}", $"오늘 {local:HH:mm}");
         }
 
         return local.ToString("MM-dd HH:mm");
@@ -201,6 +247,12 @@ public partial class ClipboardPage : UserControl
     private void OnClearClicked(object? sender, RoutedEventArgs e)
     {
         _store.ClearUnpinned();
+        Reload();
+    }
+
+    private void OnClearMediaClicked(object? sender, RoutedEventArgs e)
+    {
+        _store.ClearUnpinnedMedia();
         Reload();
     }
 }

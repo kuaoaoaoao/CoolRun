@@ -1,0 +1,25 @@
+{
+  "birthdays": [
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "name": "Alex",
+      "lunarMonth": 8,
+      "lunarDay": 15,
+      "isLeapMonth": false,
+      "note": ""
+    }
+  ],
+  "countdowns": [
+    {
+      "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "name": "Launch",
+      "isLunar": false,
+      "month": 6,
+      "day": 7,
+      "isLeapMonth": false,
+      "repeatsAnnually": false,
+      "targetYear": 2027,
+      "note": "v4.3"
+    }
+  ]
+}

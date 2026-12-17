@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 插件权限

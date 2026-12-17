@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// Agent 的接入配置。默认跟随「AI 助手」模块已经配好的 provider，

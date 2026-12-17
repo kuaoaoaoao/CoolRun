@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 enum GoldMarketContextTone: Equatable, Sendable {

@@ -1,3 +1,4 @@
+import CoolRunCore
 import XCTest
 import SwiftUI
 import AppKit

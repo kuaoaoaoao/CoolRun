@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 import SwiftUI
 import Combine
@@ -14,6 +15,7 @@ class AppSettings: ObservableObject {
     @Published var language: AppLanguage {
         didSet {
             userDefaults.set(language.rawValue, forKey: "app_language")
+            LocalizationDefaults.currentLanguage = language
         }
     }
 
@@ -244,7 +246,9 @@ class AppSettings: ObservableObject {
     private init() {
         // 从 UserDefaults 加载设置
         let langRaw = userDefaults.string(forKey: "app_language") ?? AppLanguage.chinese.rawValue
-        self.language = AppLanguage(rawValue: langRaw) ?? .chinese
+        let initialLanguage = AppLanguage(rawValue: langRaw) ?? .chinese
+        self.language = initialLanguage
+        LocalizationDefaults.currentLanguage = initialLanguage
         self.appearance = AppAppearance(rawValue: userDefaults.string(forKey: "app_appearance") ?? "") ?? .system
         self.monitorLayout = MonitorLayout(rawValue: userDefaults.string(forKey: "monitor_layout") ?? "") ?? .classic
 

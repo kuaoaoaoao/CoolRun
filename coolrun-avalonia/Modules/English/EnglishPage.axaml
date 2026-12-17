@@ -1,0 +1,39 @@
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.English.EnglishPage">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="14,12,14,14" Spacing="10">
+      <TextBlock x:Name="TitleText" Classes="sectionTitle" Text="{core:Loc '英语学习'}" />
+      <Border Classes="card">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="ProgressText" Classes="label" />
+          <ProgressBar x:Name="DailyBar" Classes="meter" Maximum="1" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="CounterText" Classes="hint" />
+          <TextBlock x:Name="WordText" FontSize="24" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+          <TextBlock x:Name="PronunciationText" Classes="hint" />
+          <TextBlock x:Name="TranslationText" FontSize="15" Foreground="{StaticResource GoldBrush}" />
+          <TextBlock x:Name="ExampleText" Classes="sub" TextWrapping="Wrap" />
+          <TextBlock x:Name="ExampleTranslationText" Classes="hint" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button x:Name="PrevButton" Content="{core:Loc '上一个'}" Classes="segment" Click="OnPrevClicked" />
+            <Button x:Name="SpeakButton" Content="{core:Loc '朗读'}" Classes="segment" Click="OnSpeakClicked" />
+            <Button x:Name="NextButton" Content="{core:Loc '下一个'}" Classes="segment" Click="OnNextClicked" />
+            <Button x:Name="MeaningButton" Content="{core:Loc '隐藏释义'}" Classes="segment" Click="OnToggleMeaningClicked" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button x:Name="FavoriteButton" Content="{core:Loc '收藏'}" Classes="segment" Click="OnFavoriteClicked" />
+            <Button x:Name="LearningButton" Content="{core:Loc '学习中'}" Classes="segment" Click="OnLearningClicked" />
+            <Button x:Name="MasteredButton" Content="{core:Loc '已掌握'}" Classes="segment" Click="OnMasteredClicked" />
+            <TextBlock x:Name="MasteryText" Classes="hint" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 // MARK: - 晨间简报

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CoolRun.Modules.Monitor.MonitorPage">
 
@@ -14,7 +14,7 @@
           </DockPanel>
           <ProgressBar x:Name="CpuBar" Classes="meter" />
           <DockPanel Margin="0,4,0,0">
-            <TextBlock x:Name="CpuDetailText" Classes="hint" Text="-- 核心" />
+            <TextBlock x:Name="CpuDetailText" Classes="hint" Text="--" />
             <TextBlock x:Name="CpuLoadText" Classes="hint" Text="" HorizontalAlignment="Right" />
           </DockPanel>
         </StackPanel>
@@ -24,7 +24,7 @@
       <Border Classes="card">
         <StackPanel>
           <DockPanel>
-            <TextBlock Classes="label" Text="内存" />
+            <TextBlock Classes="label" Text="{core:Loc '内存'}" />
             <TextBlock x:Name="MemUsageText" Classes="value" Text="--%" HorizontalAlignment="Right" />
           </DockPanel>
           <ProgressBar x:Name="MemBar" Classes="meter" />
@@ -36,7 +36,7 @@
       <Border Classes="card">
         <StackPanel>
           <DockPanel>
-            <TextBlock Classes="label" Text="磁盘" />
+            <TextBlock Classes="label" Text="{core:Loc '磁盘'}" />
             <TextBlock x:Name="DiskUsageText" Classes="value" Text="--%" HorizontalAlignment="Right" />
           </DockPanel>
           <ProgressBar x:Name="DiskBar" Classes="meter" />
@@ -48,12 +48,12 @@
       <Border Classes="card">
         <StackPanel Spacing="6">
           <DockPanel>
-            <TextBlock Classes="label" Text="网络" />
+            <TextBlock Classes="label" Text="{core:Loc '网络'}" />
             <TextBlock x:Name="NetSpeedText" Classes="value" FontSize="12.5" Text="↓ --  ↑ --"
                        HorizontalAlignment="Right" />
           </DockPanel>
           <DockPanel>
-            <TextBlock Classes="label" Text="开机时长" />
+            <TextBlock Classes="label" Text="{core:Loc '开机时长'}" />
             <TextBlock x:Name="UptimeText" Classes="value" FontSize="12.5" Text="--" HorizontalAlignment="Right" />
           </DockPanel>
         </StackPanel>

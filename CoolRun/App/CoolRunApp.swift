@@ -1,3 +1,4 @@
+import CoolRunCore
 //
 //  CoolRunApp.swift
 //  CoolRun

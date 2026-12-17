@@ -1,21 +1,8 @@
+import CoolRunCore
 import Foundation
 import Observation
 
 // MARK: - 黄金交易流水
-
-/// 单笔黄金买卖记录（grams 买入为正、卖出为负）。
-struct GoldTradeRecord: Codable, Identifiable, Equatable, Sendable {
-    var id = UUID()
-    var date: Date
-    var grams: Double
-    var pricePerGram: Double
-    var note: String = ""
-
-    /// 成交金额（正=买入支出，负=卖出回款）。
-    nonisolated var amount: Double { grams * pricePerGram }
-
-    nonisolated var isBuy: Bool { grams >= 0 }
-}
 
 /// 交易流水存储：持久化到 gold_trades.json，并提供持仓汇总与 CSV 导出的纯函数。
 @MainActor

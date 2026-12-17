@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 struct DirectoryMeasurement: Equatable, Sendable {

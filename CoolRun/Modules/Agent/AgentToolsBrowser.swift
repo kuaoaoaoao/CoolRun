@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// 工具浏览器：把 Agent 能做的每件事都摆出来，用户自己点、自己填参数、自己跑。

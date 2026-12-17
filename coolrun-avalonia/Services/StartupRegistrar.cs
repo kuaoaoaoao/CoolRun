@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 
 namespace CoolRun.Services;
 
@@ -19,9 +20,14 @@ public static class StartupRegistrar
     {
         error = null;
 
+        if (OperatingSystem.IsLinux())
+        {
+            return TrySetLinuxEnabled(enabled, out error);
+        }
+
         if (!OperatingSystem.IsWindows())
         {
-            error = "仅 Windows 支持开机自启。";
+            error = "当前平台不支持开机自启。";
             return false;
         }
 
@@ -52,6 +58,52 @@ public static class StartupRegistrar
         }
 
         return deleted;
+    }
+
+    private static bool TrySetLinuxEnabled(bool enabled, out string? error)
+    {
+        error = null;
+        var configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        if (string.IsNullOrWhiteSpace(configHome))
+        {
+            configHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
+        }
+        var autostartDir = Path.Combine(configHome, "autostart");
+        var desktopFile = Path.Combine(autostartDir, "coolrun.desktop");
+
+        if (!enabled)
+        {
+            if (File.Exists(desktopFile)) File.Delete(desktopFile);
+            return true;
+        }
+
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe))
+        {
+            error = "取不到程序路径。";
+            return false;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(autostartDir);
+            var content = $"""
+                [Desktop Entry]
+                Type=Application
+                Name=CoolRun
+                Comment=CoolRun desktop utility
+                Exec="{exe}"
+                Terminal=false
+                X-GNOME-Autostart-enabled=true
+                """;
+            File.WriteAllText(desktopFile, content);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return false;
+        }
     }
 
     private static (bool Ok, string? Message) Run(string[] arguments)

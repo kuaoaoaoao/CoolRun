@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 用 DSH（DeepSeek Harness）当引擎。

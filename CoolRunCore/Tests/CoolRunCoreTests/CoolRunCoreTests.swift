@@ -1,0 +1,292 @@
+import XCTest
+@testable import CoolRunCore
+
+@MainActor
+final class CoolRunCoreTests: XCTestCase {
+    // MARK: - 技术指标
+
+    func testSMAAndRSI() throws {
+        let prices: [Double] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        XCTAssertEqual(TechnicalIndicators.lastSMA(prices: prices, period: 5), 8)
+        let rsi = try XCTUnwrap(TechnicalIndicators.lastRSI(prices: prices, period: 5))
+        XCTAssertEqual(rsi, 100, accuracy: 0.0001)
+    }
+
+    func testMACDAndBollingerShape() {
+        let prices = (1...40).map { Double($0) }
+        let macd = TechnicalIndicators.macd(prices: prices)
+        XCTAssertEqual(macd.macdLine.count, prices.count)
+        let bands = TechnicalIndicators.bollingerBands(prices: prices)
+        XCTAssertEqual(bands.upper.count, prices.count)
+        XCTAssertEqual(bands.middle.count, prices.count)
+        XCTAssertEqual(bands.lower.count, prices.count)
+        XCTAssertEqual(TechnicalIndicators.maxDrawdown(prices: prices), 0)
+    }
+
+    // MARK: - 农历
+
+    func testLunarConversion() throws {
+        let date = try XCTUnwrap(
+            Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 2, day: 17))
+        )
+        let lunar = LunarCalendar.convertSolarToLunar(date: date)
+        XCTAssertEqual(lunar.month, 1)
+        XCTAssertEqual(lunar.day, 1)
+        XCTAssertEqual(lunar.festival, "春节")
+    }
+
+    // MARK: - 剪切板
+
+    func testClipboardRetentionPrefersPinnedEntries() {
+        let pinned = ClipboardHistoryEntry(
+            id: UUID(),
+            text: "keep pinned",
+            copiedAt: Date(timeIntervalSince1970: 0),
+            isPinned: true
+        )
+        let entries = [pinned] + (1...205).map { index in
+            ClipboardHistoryEntry(
+                id: UUID(),
+                text: "clip \(index)",
+                copiedAt: Date(timeIntervalSince1970: TimeInterval(index)),
+                isPinned: false
+            )
+        }
+        let retained = ClipboardRetention.retained(entries, limit: 200)
+        XCTAssertEqual(retained.count, 200)
+        XCTAssertTrue(retained.contains(where: { $0.id == pinned.id }))
+        XCTAssertFalse(retained.contains(where: { $0.text == "clip 1" }))
+    }
+
+    func testClipboardClassifierAndExpiry() {
+        XCTAssertEqual(ClipClassifier.kind(of: "https://example.com/a"), .link)
+        XCTAssertEqual(ClipClassifier.kind(of: "git status"), .command)
+        let oldImage = ClipboardHistoryEntry(
+            id: UUID(),
+            text: "Image 4×3",
+            copiedAt: Date(timeIntervalSince1970: 0),
+            imageFileName: "a.png",
+            imageWidth: 4,
+            imageHeight: 3
+        )
+        let now = Date(timeIntervalSince1970: 8 * 86_400)
+        XCTAssertTrue(ClipboardRetention.isExpired(oldImage, retentionDays: 7, now: now))
+        XCTAssertFalse(ClipboardRetention.isExpired(oldImage, retentionDays: 0, now: now))
+        var pinned = oldImage
+        pinned.isPinned = true
+        XCTAssertFalse(ClipboardRetention.isExpired(pinned, retentionDays: 7, now: now))
+        let text = ClipboardHistoryEntry(id: UUID(), text: "hello", copiedAt: Date(timeIntervalSince1970: 0))
+        XCTAssertFalse(ClipboardRetention.isExpired(text, retentionDays: 7, now: now))
+    }
+
+    private func fixtureURL(_ name: String) -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // CoolRunCoreTests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // CoolRunCore
+            .deletingLastPathComponent() // repo root
+            .appendingPathComponent("tests/fixtures/\(name)")
+    }
+
+    private func decodeFixture<T: Decodable>(_ type: T.Type, _ name: String) throws -> T {
+        let data = try Data(contentsOf: fixtureURL(name))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode(type, from: data)
+    }
+
+    func testDecodesSharedClipboardFixture() throws {
+        let data = try Data(contentsOf: fixtureURL("clipboard_history.json"))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let archive = try decoder.decode(ClipboardHistoryArchive.self, from: data)
+        XCTAssertEqual(archive.version, 1)
+        XCTAssertEqual(archive.entries.count, 3)
+        XCTAssertEqual(archive.entries.map(\.kind), [.text, .image, .files])
+        XCTAssertEqual(archive.entries[0].text, "https://example.com")
+        XCTAssertEqual(archive.entries[1].imageFileName, "example.png")
+        XCTAssertEqual(archive.entries[2].filePaths, ["/tmp/report.pdf"])
+    }
+
+    func testClampedTextAddsMarker() {
+        let text = String(repeating: "a", count: ClipboardLimits.textByteLimit + 10)
+        let clamped = ClipboardLimits.clampedText(text, marker: "…")
+        XCTAssertTrue(clamped.hasSuffix("…"))
+        XCTAssertEqual(clamped.utf8.count, ClipboardLimits.textByteLimit + "…".utf8.count)
+    }
+
+    private struct CalendarFixture: Codable {
+        let birthdays: [Birthday]
+        let countdowns: [CountdownEvent]
+    }
+
+    private struct PortableBackupFixture: Codable {
+        struct Notes: Codable {
+            let version: Int
+            let groups: [NoteGroupRecord]
+            let notes: [NoteRecord]
+        }
+        struct Clipboard: Codable {
+            let version: Int
+            let entries: [ClipboardHistoryEntry]
+        }
+        let schemaVersion: Int
+        let exportedAt: Date
+        let appVersion: String
+        let sourcePlatform: String
+        let notes: Notes
+        let clipboard: Clipboard
+        let calendar: CalendarFixture
+    }
+
+    func testDecodesSharedNotesAndPortableBackupFixtures() throws {
+        let archive = try decodeFixture(NotesArchive.self, "notes.json")
+        XCTAssertEqual(archive.version, 1)
+        XCTAssertEqual(archive.groups.map(\.name), ["Work"])
+        XCTAssertEqual(archive.notes.map(\.title), ["Release checklist"])
+        XCTAssertEqual(archive.notes.first?.groupID, archive.groups.first?.id)
+
+        let backup = try decodeFixture(PortableBackupFixture.self, "portable_backup.json")
+        XCTAssertEqual(backup.schemaVersion, 1)
+        XCTAssertEqual(backup.appVersion, "4.3.0")
+        XCTAssertEqual(backup.sourcePlatform, "macos")
+        XCTAssertEqual(backup.notes.notes.count, 1)
+        XCTAssertEqual(backup.clipboard.entries.count, 1)
+        XCTAssertEqual(backup.calendar.birthdays.count, 1)
+        XCTAssertEqual(backup.calendar.countdowns.count, 1)
+    }
+
+    func testDecodesSharedCalendarFixtureAndRules() throws {
+        let fixture = try decodeFixture(CalendarFixture.self, "calendar.json")
+        let birthday = try XCTUnwrap(fixture.birthdays.first)
+        XCTAssertEqual(birthday.lunarDateString, "八月十五")
+        let event = try XCTUnwrap(fixture.countdowns.first)
+        XCTAssertEqual(event.name, "Launch")
+        XCTAssertFalse(event.repeatsAnnually)
+        let before = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 6, day: 1)))
+        let target = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2027, month: 6, day: 7)))
+        XCTAssertNotNil(event.nextOccurrence(after: before))
+        XCTAssertTrue(event.occurs(on: target))
+    }
+
+    func testNotesStoreCrudAndReload() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CoolRunCoreTests.\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("notes.json")
+
+        let store = NotesStore(fileURL: fileURL)
+        let group = try XCTUnwrap(store.addGroup(name: "Work", now: Date(timeIntervalSince1970: 100)))
+        let note = try XCTUnwrap(store.saveNote(
+            title: "",
+            body: "\nFirst line\nSecond line",
+            groupID: group.id,
+            now: Date(timeIntervalSince1970: 200)
+        ))
+        XCTAssertEqual(note.title, "First line")
+        store.togglePin(id: note.id, now: Date(timeIntervalSince1970: 300))
+        XCTAssertEqual(store.filteredNotes(group: .group(group.id), query: "second").map(\.id), [note.id])
+
+        let reloaded = NotesStore(fileURL: fileURL)
+        XCTAssertEqual(reloaded.groups.map(\.name), ["Work"])
+        XCTAssertEqual(reloaded.notes.first?.id, note.id)
+        XCTAssertEqual(reloaded.notes.first?.isPinned, true)
+        XCTAssertEqual(reloaded.notes.first?.title, "First line")
+    }
+
+    func testGoldRecordsCodableRoundTrip() throws {
+        let price = GoldPriceRecord(price: 702.16, timestamp: Date(timeIntervalSince1970: 1_000), source: "CZB-JCJ")
+        let trade = GoldTradeRecord(date: Date(timeIntervalSince1970: 2_000), grams: 2.5, pricePerGram: 690, note: "buy")
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        XCTAssertEqual(try decoder.decode(GoldPriceRecord.self, from: encoder.encode(price)), price)
+        XCTAssertEqual(try decoder.decode(GoldTradeRecord.self, from: encoder.encode(trade)), trade)
+        XCTAssertEqual(trade.amount, 1725, accuracy: 0.0001)
+        XCTAssertTrue(trade.isBuy)
+    }
+
+    func testLocalizedStringAndDefaultLanguage() {
+        XCTAssertEqual(
+            LocalizedString.l(.chinese, en: "Delete", zh: "删除", ja: "削除", ko: "삭제"),
+            "删除"
+        )
+        XCTAssertEqual(
+            LocalizedString.l(.korean, en: "Delete", zh: "删除", ja: "削除", ko: "삭제"),
+            "삭제"
+        )
+        let previous = LocalizationDefaults.currentLanguage
+        LocalizationDefaults.currentLanguage = .english
+        XCTAssertEqual(LocalizedString.common("delete"), "Delete")
+        LocalizationDefaults.currentLanguage = previous
+    }
+
+    func testEnglishProgressStorePersistsAndSummarizes() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CoolRunCoreTests.English.\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fileURL = directory.appendingPathComponent("progress.json")
+
+        let calendar = Calendar(identifier: .gregorian)
+        let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 17)))
+        let store = EnglishProgressStore(persistenceURL: fileURL)
+        store.recordShown("word-1", at: day, calendar: calendar)
+        store.setMastery(.mastered, for: "word-1", at: day, calendar: calendar)
+        XCTAssertTrue(store.toggleFavorite("word-1"))
+
+        let summary = store.summary(dailyTarget: 10, on: day, calendar: calendar)
+        XCTAssertEqual(summary.learnedCount, 1)
+        XCTAssertEqual(summary.masteredCount, 1)
+        XCTAssertEqual(summary.streak, 1)
+
+        let reloaded = EnglishProgressStore(persistenceURL: fileURL)
+        XCTAssertEqual(reloaded.records["word-1"]?.mastery, .mastered)
+        XCTAssertEqual(reloaded.records["word-1"]?.isFavorite, true)
+        XCTAssertEqual(reloaded.records["word-1"]?.viewCount, 1)
+    }
+
+    func testGoldAnalysisSnapshotAndSignal() throws {
+        let prices = (0..<80).map { 600 + Double($0) * 0.5 }
+        let snapshot = TechnicalIndicators.buildSnapshot(prices: prices, currentPrice: try XCTUnwrap(prices.last))
+        XCTAssertNotNil(snapshot.sma20)
+        XCTAssertNotNil(snapshot.rsi14)
+        XCTAssertEqual(snapshot.rsiState, .extremelyOverbought)
+        let signal = TradingSignalEngine.generateSignal(
+            prices: prices,
+            currentPrice: try XCTUnwrap(prices.last),
+            snapshot: snapshot,
+            lang: .english
+        )
+        XCTAssertEqual(signal.direction, .buy)
+        XCTAssertFalse(signal.reasons.isEmpty)
+    }
+
+    func testGoldDailyNormalizerAndWeeklyDraftAreDeterministic() throws {
+        let calendar = Calendar.goldShanghai
+        let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12)))
+        let points = (0..<150).map { index in
+            GoldRemotePricePoint(
+                price: 600 + Double(index) * 0.2,
+                timestamp: calendar.date(byAdding: .day, value: index, to: start) ?? start
+            )
+        }
+        let quality = GoldDailyCloseNormalizer.normalize(points: points, now: start.addingTimeInterval(150 * 86_400))
+        XCTAssertEqual(quality.closes.count, 150)
+        XCTAssertEqual(quality.rejectedCount, 0)
+
+        let input = GoldWeeklyForecastEngineInput(
+            closes: quality.closes,
+            startPrice: 630,
+            generatedAt: start,
+            targetDate: start.addingTimeInterval(7 * 86_400),
+            seed: 42
+        )
+        let first = try XCTUnwrap(GoldWeeklyForecastEngine.makeDraft(input))
+        let second = try XCTUnwrap(GoldWeeklyForecastEngine.makeDraft(input))
+        XCTAssertEqual(first, second)
+        XCTAssertEqual(first.direction, .up)
+    }
+}

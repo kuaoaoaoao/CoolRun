@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using CoolRun.Core;
 using CoolRun.Services;
 
 namespace CoolRun.Modules.Gold;
@@ -61,8 +62,10 @@ public partial class GoldPage : UserControl
             LastQuote = quote;
 
             GoldPriceText.Text = $"¥{quote.CnyPerGram:F2}";
-            GoldUpdatedText.Text =
-                $"更新于 {quote.UpdatedAt.ToLocalTime():HH:mm:ss}{(quote.IsMarketClosed ? " · 休市" : "")}";
+            var stamp = quote.UpdatedAt.ToLocalTime().ToString("HH:mm:ss");
+            GoldUpdatedText.Text = quote.IsMarketClosed
+                ? L.T($"更新于 {stamp} · 休市", $"Updated {stamp} · Closed", $"更新 {stamp} · 休場", $"업데이트 {stamp} · 장 마감")
+                : L.T($"更新于 {stamp}", $"Updated {stamp}", $"更新 {stamp}", $"업데이트 {stamp}");
 
             if (quote is { ChangeAmount: { } amount, ChangeRatePercent: { } rate })
             {
@@ -79,7 +82,7 @@ public partial class GoldPage : UserControl
         }
         catch (Exception error)
         {
-            ShowError($"现价加载失败：{error.Message}");
+            ShowError(L.T($"现价加载失败：{error.Message}", $"Failed to load quote: {error.Message}", $"現在値の読み込みに失敗：{error.Message}", $"현재가 불러오기 실패: {error.Message}"));
         }
     }
 
@@ -106,7 +109,7 @@ public partial class GoldPage : UserControl
         }
         catch (Exception error)
         {
-            ShowError($"走势加载失败：{error.Message}");
+            ShowError(L.T($"走势加载失败：{error.Message}", $"Failed to load chart: {error.Message}", $"チャートの読み込みに失敗：{error.Message}", $"차트 불러오기 실패: {error.Message}"));
         }
     }
 
@@ -124,16 +127,16 @@ public partial class GoldPage : UserControl
             AddIndicator("MA20", Format(snapshot.Sma20));
             AddIndicator("RSI(14)", Format(snapshot.Rsi14));
             AddIndicator("MACD", Format(snapshot.MacdHistogram, "F3"));
-            AddIndicator("布林上轨", Format(snapshot.BollingerUpper));
-            AddIndicator("布林下轨", Format(snapshot.BollingerLower));
-            AddIndicator("支撑位", Format(snapshot.SupportLevel));
-            AddIndicator("压力位", Format(snapshot.ResistanceLevel));
+            AddIndicator(L.S("布林上轨"), Format(snapshot.BollingerUpper));
+            AddIndicator(L.S("布林下轨"), Format(snapshot.BollingerLower));
+            AddIndicator(L.S("支撑位"), Format(snapshot.SupportLevel));
+            AddIndicator(L.S("压力位"), Format(snapshot.ResistanceLevel));
 
             TechHintText.Text = BuildHint(snapshot);
         }
         catch
         {
-            TechHintText.Text = "技术指标加载失败";
+            TechHintText.Text = L.S("技术指标加载失败");
         }
     }
 
@@ -148,7 +151,7 @@ public partial class GoldPage : UserControl
             {
                 MultiSourceList.Children.Add(new TextBlock
                 {
-                    Text = "暂无多平台报价",
+                    Text = L.S("暂无多平台报价"),
                     Classes = { "hint" },
                 });
                 return;
@@ -223,13 +226,13 @@ public partial class GoldPage : UserControl
         var hints = new List<string>();
         if (snapshot.Rsi14 is { } rsi)
         {
-            hints.Add(rsi >= 70 ? "RSI 超买区" : rsi <= 30 ? "RSI 超卖区" : "RSI 中性");
+            hints.Add(rsi >= 70 ? L.S("RSI 超买区") : rsi <= 30 ? L.S("RSI 超卖区") : L.S("RSI 中性"));
         }
         if (snapshot.MacdHistogram is { } histogram)
         {
-            hints.Add(histogram >= 0 ? "MACD 多头动能" : "MACD 空头动能");
+            hints.Add(histogram >= 0 ? L.S("MACD 多头动能") : L.S("MACD 空头动能"));
         }
-        return hints.Count > 0 ? string.Join(" · ", hints) : "数据不足";
+        return hints.Count > 0 ? string.Join(" · ", hints) : L.S("数据不足");
     }
 
     private static string Format(double? value, string format = "F2") => value?.ToString(format) ?? "--";

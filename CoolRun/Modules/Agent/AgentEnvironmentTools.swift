@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - Claude 环境工具

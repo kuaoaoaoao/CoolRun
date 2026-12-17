@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://coolrun.local/schema/portable-backup.schema.json",
+  "title": "CoolRun Portable Backup v1",
+  "description": "跨平台便携备份格式。首期用于各端导入/导出；macOS 旧 DataArchive v4 继续兼容读取。",
+  "type": "object",
+  "required": ["schemaVersion", "exportedAt", "appVersion", "notes", "clipboard", "calendar"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "appVersion": { "type": "string" },
+    "sourcePlatform": {
+      "type": "string",
+      "enum": ["macos", "ios", "watchos", "windows", "linux"]
+    },
+    "notes": { "$ref": "notes.schema.json" },
+    "clipboard": {
+      "type": "object",
+      "required": ["version", "entries"],
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "clipboard-history.schema.json#/$defs/entry" }
+        }
+      }
+    },
+    "calendar": { "$ref": "calendar.schema.json" },
+    "gold": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "priceRecords": { "type": "array", "items": { "type": "object" } },
+        "trades": { "type": "array", "items": { "type": "object" } },
+        "predictionLearning": { "type": "array", "items": { "type": "object" } },
+        "weeklyForecasts": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "english": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

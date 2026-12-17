@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 import OSLog
 import PostHog

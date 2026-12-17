@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// 按下即缩、松开弹回。

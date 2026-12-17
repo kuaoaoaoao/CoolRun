@@ -1,0 +1,41 @@
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Calendar.CalendarPage">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="14,12,14,14" Spacing="10">
+      <TextBlock x:Name="TitleText" Classes="sectionTitle" Text="{core:Loc '日历'}" />
+      <TextBlock x:Name="SubtitleText" Classes="hint" />
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="CountdownTitle" Classes="label" Text="{core:Loc '倒数日'}" />
+          <StackPanel x:Name="CountdownList" Spacing="6" />
+          <TextBox x:Name="CountdownNameBox" Watermark="{core:Loc '名称'}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <ComboBox x:Name="CountdownTypeCombo" Width="96" SelectedIndex="0">
+              <ComboBoxItem Content="{core:Loc '公历'}" Tag="solar" />
+              <ComboBoxItem Content="{core:Loc '农历'}" Tag="lunar" />
+            </ComboBox>
+            <NumericUpDown x:Name="CountdownMonthBox" Minimum="1" Maximum="12" Value="1" Width="84" />
+            <NumericUpDown x:Name="CountdownDayBox" Minimum="1" Maximum="31" Value="1" Width="84" />
+            <Button x:Name="AddCountdownButton" Content="{core:Loc '添加'}" Classes="segment" Click="OnAddCountdownClicked" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock x:Name="BirthdayTitle" Classes="label" Text="{core:Loc '生日（农历）'}" />
+          <StackPanel x:Name="BirthdayList" Spacing="6" />
+          <TextBox x:Name="BirthdayNameBox" Watermark="{core:Loc '姓名'}" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <NumericUpDown x:Name="BirthdayMonthBox" Minimum="1" Maximum="12" Value="1" Width="84" />
+            <NumericUpDown x:Name="BirthdayDayBox" Minimum="1" Maximum="30" Value="1" Width="84" />
+            <Button x:Name="AddBirthdayButton" Content="{core:Loc '添加'}" Classes="segment" Click="OnAddBirthdayClicked" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

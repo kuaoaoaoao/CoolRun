@@ -1,3 +1,4 @@
+import CoolRunCore
 import AppKit
 import XCTest
 @testable import CoolRun

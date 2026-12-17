@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 节假日类型

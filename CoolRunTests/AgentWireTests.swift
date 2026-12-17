@@ -1,3 +1,4 @@
+import CoolRunCore
 import XCTest
 import Network
 @testable import CoolRun

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 已安装插件

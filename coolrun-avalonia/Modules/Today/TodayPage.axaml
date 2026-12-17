@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="using:CoolRun.Core"
              x:Class="CoolRun.Modules.Today.TodayPage">
 
   <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -11,7 +12,7 @@
       <!-- 金价 -->
       <Border x:Name="GoldCard" Classes="card interactive">
         <StackPanel Spacing="4">
-          <TextBlock Text="金价" Classes="label" />
+          <TextBlock Text="{core:Loc 金价}" Classes="label" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <TextBlock x:Name="GoldPriceText" Classes="value" FontSize="20" />
             <TextBlock x:Name="GoldChangeText" FontSize="12" VerticalAlignment="Bottom"
@@ -21,10 +22,28 @@
         </StackPanel>
       </Border>
 
+      <!-- 倒数日 -->
+      <Border x:Name="CalendarCard" Classes="card interactive">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="CalendarTitle" Classes="label" Text="{core:Loc '日历'}" />
+          <TextBlock x:Name="CalendarNextText" Classes="value" FontSize="16" />
+          <TextBlock x:Name="CalendarMetaText" Classes="hint" />
+        </StackPanel>
+      </Border>
+
+      <!-- 英语 -->
+      <Border x:Name="EnglishCard" Classes="card interactive">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EnglishTitle" Classes="label" Text="{core:Loc '英语学习'}" />
+          <TextBlock x:Name="EnglishProgressText" Classes="value" FontSize="16" />
+          <TextBlock x:Name="EnglishMetaText" Classes="hint" />
+        </StackPanel>
+      </Border>
+
       <!-- 系统 -->
       <Border x:Name="SystemCard" Classes="card interactive">
         <StackPanel Spacing="7">
-          <TextBlock Text="系统" Classes="label" />
+          <TextBlock Text="{core:Loc '系统'}" Classes="label" />
           <StackPanel Spacing="3">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <TextBlock Grid.Column="0" Text="CPU" Classes="sub" Width="34" />
@@ -33,13 +52,13 @@
                          TextAlignment="Right" />
             </Grid>
             <Grid ColumnDefinitions="Auto,*,Auto">
-              <TextBlock Grid.Column="0" Text="内存" Classes="sub" Width="34" />
+              <TextBlock Grid.Column="0" Text="{core:Loc '内存'}" Classes="sub" Width="34" />
               <ProgressBar Grid.Column="1" x:Name="MemoryBar" Classes="meter" VerticalAlignment="Center" />
               <TextBlock Grid.Column="2" x:Name="MemoryText" Classes="sub" Width="42"
                          TextAlignment="Right" />
             </Grid>
             <Grid ColumnDefinitions="Auto,*,Auto">
-              <TextBlock Grid.Column="0" Text="磁盘" Classes="sub" Width="34" />
+              <TextBlock Grid.Column="0" Text="{core:Loc '磁盘'}" Classes="sub" Width="34" />
               <ProgressBar Grid.Column="1" x:Name="StorageBar" Classes="meter" VerticalAlignment="Center" />
               <TextBlock Grid.Column="2" x:Name="StorageText" Classes="sub" Width="42"
                         TextAlignment="Right" />
@@ -51,7 +70,7 @@
       <!-- 备忘录 -->
       <Border x:Name="NotesCard" Classes="card interactive">
         <StackPanel Spacing="4">
-          <TextBlock Text="备忘录" Classes="label" />
+          <TextBlock Text="{core:Loc '备忘录'}" Classes="label" />
           <StackPanel x:Name="RecentNotes" Spacing="3" />
         </StackPanel>
       </Border>
@@ -59,7 +78,7 @@
       <!-- 剪贴板 -->
       <Border x:Name="ClipboardCard" Classes="card interactive">
         <StackPanel Spacing="4">
-          <TextBlock Text="剪贴板" Classes="label" />
+          <TextBlock Text="{core:Loc '剪贴板'}" Classes="label" />
           <TextBlock x:Name="ClipboardCountText" Classes="value" FontSize="16" />
           <TextBlock x:Name="ClipboardPreviewText" Classes="hint" />
         </StackPanel>

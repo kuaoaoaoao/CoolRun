@@ -69,7 +69,7 @@ step "2/3 类型可见性"
 python3 scripts/check_visibility.py || fail=1
 
 step "3/3 枚举 switch 完备性"
-python3 scripts/check_enum_switches.py || fail=1
+python3 scripts/check_enum_switches.py CoolRun CoolRunCore/Sources || fail=1
 
 if [ "$RUN_TESTS" -eq 1 ]; then
     if [ "$has_xcode" -eq 1 ]; then
@@ -102,6 +102,18 @@ if [ "$RUN_TESTS" -eq 1 ]; then
             fail=1
         fi
         rm -f "$log"
+
+        step "附加 CoolRunCore 测试"
+        core_log=$(mktemp)
+        if swift test --package-path CoolRunCore >"$core_log" 2>&1; then
+            echo "OK: $(grep -c "Test Case.*passed" "$core_log") 个核心用例通过"
+        else
+            echo "FAIL: CoolRunCore 测试未通过"
+            grep -E '(^| )error: ' "$core_log" | sed "s|$PWD/||" | sort -u | sed 's/^/  /' | head -20
+            tail -20 "$core_log" | sed 's/^/  /'
+            fail=1
+        fi
+        rm -f "$core_log"
     else
         step "附加 单元测试"
         echo "SKIP: 测试需要 xcodebuild"

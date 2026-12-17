@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 分学段的英语单词库。

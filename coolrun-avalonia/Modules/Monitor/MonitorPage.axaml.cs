@@ -1,6 +1,7 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Media;
+using CoolRun.Core;
 using CoolRun.Services;
 
 namespace CoolRun.Modules.Monitor;
@@ -39,7 +40,7 @@ public partial class MonitorPage : UserControl
             CpuBar.Value = 0;
             CpuBar.Foreground = AccentBrush;
         }
-        CpuDetailText.Text = $"{snapshot.CoreCount} 核心";
+        CpuDetailText.Text = L.T($"{snapshot.CoreCount} 核心", $"{snapshot.CoreCount} cores", $"{snapshot.CoreCount} コア", $"{snapshot.CoreCount} 코어");
 
         // 内存
         if (snapshot is { MemoryUsed: { } used, MemoryTotal: { } total } && total > 0)
@@ -54,7 +55,7 @@ public partial class MonitorPage : UserControl
         {
             MemUsageText.Text = "--%";
             MemBar.Value = 0;
-            MemDetailText.Text = "仅 Windows 支持";
+            MemDetailText.Text = L.S("仅 Windows 支持");
         }
 
         // 磁盘
@@ -83,7 +84,7 @@ public partial class MonitorPage : UserControl
 
         PlatformHintText.Text = OperatingSystem.IsWindows()
             ? string.Empty
-            : "当前在非 Windows 系统上预览：CPU / 内存走跨平台兜底，温度仅 Windows 可用。";
+            : L.S("当前在非 Windows 系统上预览：CPU / 内存走跨平台兜底，温度仅 Windows 可用。");
     }
 
     private static IBrush HealthBrush(double ratio) => ratio switch
@@ -111,7 +112,7 @@ public partial class MonitorPage : UserControl
     private static string FormatUptime(TimeSpan uptime)
     {
         return uptime.Days > 0
-            ? $"{uptime.Days} 天 {uptime.Hours} 小时"
-            : $"{uptime.Hours} 小时 {uptime.Minutes} 分钟";
+            ? L.T($"{uptime.Days} 天 {uptime.Hours} 小时", $"{uptime.Days}d {uptime.Hours}h", $"{uptime.Days}日 {uptime.Hours}時間", $"{uptime.Days}일 {uptime.Hours}시간")
+            : L.T($"{uptime.Hours} 小时 {uptime.Minutes} 分钟", $"{uptime.Hours}h {uptime.Minutes}m", $"{uptime.Hours}時間 {uptime.Minutes}分", $"{uptime.Hours}시간 {uptime.Minutes}분");
     }
 }

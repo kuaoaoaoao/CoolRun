@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// AI 助手模块的入口。旧的「一问一答」聊天界面已经退役，

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 把模型输出的 Markdown 转成 SwiftUI 能直接显示的富文本。

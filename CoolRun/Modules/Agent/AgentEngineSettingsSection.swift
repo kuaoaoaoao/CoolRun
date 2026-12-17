@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 /// 引擎选择 + DSH 运行时状态。单独成文件，因为这段的交互比其它设置项复杂。

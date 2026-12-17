@@ -19,11 +19,15 @@ public partial class SettingsWindow : Window
 {
     private static readonly (ModuleKind Kind, string Label)[] ModuleLabels =
     [
-        (ModuleKind.Today, "今天"),
-        (ModuleKind.Monitor, "系统监控"),
-        (ModuleKind.Gold, "金价分析"),
-        (ModuleKind.Notes, "备忘录"),
-        (ModuleKind.Clipboard, "剪贴板"),
+        (ModuleKind.Today, L.T("今天", "Today", "今日", "오늘")),
+        (ModuleKind.Monitor, L.T("系统监控", "Monitor", "システム", "시스템")),
+        (ModuleKind.Gold, L.T("金价分析", "Gold", "金価格", "금 시세")),
+        (ModuleKind.Calendar, L.T("日历", "Calendar", "カレンダー", "캘린더")),
+        (ModuleKind.English, L.T("英语学习", "English", "英語学習", "영어 학습")),
+        (ModuleKind.Notes, L.T("备忘录", "Notes", "メモ", "메모")),
+        (ModuleKind.Clipboard, L.T("剪贴板", "Clipboard", "クリップボード", "클립보드")),
+        (ModuleKind.Agent, L.T("AI 助手", "AI Assistant", "AI アシスタント", "AI 도우미")),
+        (ModuleKind.Diagnostics, L.T("诊断", "Diagnostics", "診断", "진단")),
     ];
 
     private readonly Dictionary<ModuleKind, CheckBox> _moduleBoxes = new();
@@ -64,6 +68,11 @@ public partial class SettingsWindow : Window
         };
 
         LanguageCombo.SelectionChanged += OnLanguageChanged;
+        ClipboardRetentionCombo.SelectionChanged += OnClipboardRetentionChanged;
+        AgentProtocolCombo.SelectionChanged += OnAgentProtocolChanged;
+        AgentBaseUrlBox.TextChanged += OnAgentBaseUrlChanged;
+        AgentModelBox.TextChanged += OnAgentModelChanged;
+        AgentApiKeyBox.TextChanged += OnAgentApiKeyChanged;
 
         _loading = false;
     }
@@ -78,6 +87,15 @@ public partial class SettingsWindow : Window
         MonitorIntervalSlider.Value = _settings.MonitorRefreshSeconds;
         GoldIntervalSlider.Value = _settings.GoldRefreshSeconds;
         ClipboardLimitSlider.Value = _settings.ClipboardHistoryLimit;
+        ClipboardRetentionCombo.SelectedIndex = _settings.ClipboardRetentionDays switch
+        {
+            1 => 0,
+            7 => 1,
+            30 => 2,
+            90 => 3,
+            0 => 4,
+            _ => 1,
+        };
 
         UpdateIntervalTexts();
 
@@ -86,9 +104,23 @@ public partial class SettingsWindow : Window
         {
             "zh" => 1,
             "en" => 2,
+            "ja" => 3,
+            "ko" => 4,
             _ => 0,
         };
-        LanguageHint.Text = $"当前 {_settings.Language}";
+        LanguageHint.Text = L.T($"当前 {_settings.Language}", $"Current: {_settings.Language}", $"現在 {_settings.Language}", $"현재 {_settings.Language}");
+
+        var protocol = _settings.AgentProtocol;
+        AgentProtocolCombo.SelectedIndex = protocol switch
+        {
+            "openAIResponses" => 1,
+            "anthropicMessages" => 2,
+            "ollama" => 3,
+            _ => 0,
+        };
+        AgentBaseUrlBox.Text = string.IsNullOrWhiteSpace(_settings.AgentBaseUrl) ? AgentService.DefaultBaseUrl(protocol) : _settings.AgentBaseUrl;
+        AgentModelBox.Text = string.IsNullOrWhiteSpace(_settings.AgentModel) ? AgentService.DefaultModel(protocol) : _settings.AgentModel;
+        AgentApiKeyBox.Text = SecretStore.Get("agent:" + protocol);
 
         var visible = _settings.VisibleModules;
         foreach (var (kind, box) in _moduleBoxes)
@@ -97,8 +129,9 @@ public partial class SettingsWindow : Window
         }
 
         VersionText.Text = $"CoolRun for Windows · {AppVersion()}";
+        UpdateFeedHint.Text = L.S("更新源：填一个返回 {\"version\",\"url\"} 的 JSON 地址。留空就不检查更新。");
         UpdateFeedBox.Text = _settings.UpdateFeedUrl;
-        DataPathText.Text = $"数据目录：{AppPaths.Root}";
+        DataPathText.Text = L.T($"数据目录：{AppPaths.Root}", $"Data directory: {AppPaths.Root}", $"データディレクトリ：{AppPaths.Root}", $"데이터 폴더: {AppPaths.Root}");
     }
 
     private static string AppVersion()
@@ -208,6 +241,16 @@ public partial class SettingsWindow : Window
         UpdateIntervalTexts();
     }
 
+    private void OnClipboardRetentionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (ClipboardRetentionCombo.SelectedItem is not ComboBoxItem { Tag: string tag }) return;
+        if (int.TryParse(tag, out var days))
+        {
+            _settings.ClipboardRetentionDays = days;
+        }
+    }
+
     private void UpdateIntervalTexts()
     {
         MonitorIntervalText.Text = $"{_settings.MonitorRefreshSeconds}s";
@@ -243,6 +286,33 @@ public partial class SettingsWindow : Window
         _settings.VisibleModules = selected;
     }
 
+    private void OnAgentProtocolChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (AgentProtocolCombo.SelectedItem is not ComboBoxItem { Tag: string protocol }) return;
+        _settings.AgentProtocol = protocol;
+        _loading = true;
+        AgentBaseUrlBox.Text = AgentService.DefaultBaseUrl(protocol);
+        AgentModelBox.Text = AgentService.DefaultModel(protocol);
+        AgentApiKeyBox.Text = SecretStore.Get("agent:" + protocol);
+        _loading = false;
+    }
+
+    private void OnAgentBaseUrlChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (!_loading) _settings.AgentBaseUrl = AgentBaseUrlBox.Text ?? string.Empty;
+    }
+
+    private void OnAgentModelChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (!_loading) _settings.AgentModel = AgentModelBox.Text ?? string.Empty;
+    }
+
+    private void OnAgentApiKeyChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (!_loading) SecretStore.Set("agent:" + _settings.AgentProtocol, AgentApiKeyBox.Text ?? string.Empty);
+    }
+
     private void OnLanguageChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_loading)
@@ -256,14 +326,17 @@ public partial class SettingsWindow : Window
         }
 
         _settings.Language = tag == "auto" ? DefaultLanguage() : tag;
-        LanguageHint.Text = $"当前 {_settings.Language}";
+        LanguageHint.Text = L.T($"当前 {_settings.Language}", $"Current: {_settings.Language}", $"現在 {_settings.Language}", $"현재 {_settings.Language}");
     }
 
     private static string DefaultLanguage() =>
-        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
-            .Equals("zh", StringComparison.OrdinalIgnoreCase)
-            ? "zh"
-            : "en";
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant() switch
+        {
+            "zh" => "zh",
+            "ja" => "ja",
+            "ko" => "ko",
+            _ => "en",
+        };
 
     private void OnCloseClicked(object? sender, RoutedEventArgs e) => Close();
 
@@ -283,7 +356,7 @@ public partial class SettingsWindow : Window
 
         // 换了地址，之前查到的结果就作废了
         _pendingUpdate = null;
-        CheckUpdateButton.Content = "检查更新";
+        CheckUpdateButton.Content = L.S("检查更新");
         UpdateStatusText.Text = string.Empty;
     }
 
@@ -298,28 +371,28 @@ public partial class SettingsWindow : Window
         var feed = _settings.UpdateFeedUrl;
         if (string.IsNullOrWhiteSpace(feed))
         {
-            UpdateStatusText.Text = "先填更新源地址。";
+            UpdateStatusText.Text = L.S("先填更新源地址。");
             return;
         }
 
         CheckUpdateButton.IsEnabled = false;
-        UpdateStatusText.Text = "检查中…";
+        UpdateStatusText.Text = L.S("检查中…");
         try
         {
             var info = await UpdateService.CheckAsync(feed);
             if (info is null)
             {
-                UpdateStatusText.Text = $"已是最新版本（{UpdateService.CurrentVersion}）。";
+                UpdateStatusText.Text = L.T($"已是最新版本（{UpdateService.CurrentVersion}）。", $"Up to date ({UpdateService.CurrentVersion}).", $"最新版です（{UpdateService.CurrentVersion}）。", $"최신 버전입니다 ({UpdateService.CurrentVersion}).");
                 return;
             }
 
             _pendingUpdate = info;
-            CheckUpdateButton.Content = $"安装 {info.Version}";
-            UpdateStatusText.Text = $"发现新版本 {info.Version}，点按钮下载安装。";
+            CheckUpdateButton.Content = L.T($"安装 {info.Version}", $"Install {info.Version}", $"インストール {info.Version}", $"설치 {info.Version}");
+            UpdateStatusText.Text = L.T($"发现新版本 {info.Version}，点按钮下载安装。", $"New version {info.Version} available. Click to download and install.", $"新バージョン {info.Version} が見つかりました。ボタンでダウンロードとインストールを行います。", $"새 버전 {info.Version}이 있습니다. 버튼을 눌러 다운로드 및 설치하세요.");
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = $"检查失败：{ex.Message}";
+            UpdateStatusText.Text = L.T($"检查失败：{ex.Message}", $"Check failed: {ex.Message}", $"確認失敗：{ex.Message}", $"확인 실패: {ex.Message}");
         }
         finally
         {
@@ -332,10 +405,10 @@ public partial class SettingsWindow : Window
         CheckUpdateButton.IsEnabled = false;
         try
         {
-            var progress = new Progress<double>(p => UpdateStatusText.Text = $"下载中 {p * 100:F0}%");
+            var progress = new Progress<double>(p => UpdateStatusText.Text = L.T($"下载中 {p * 100:F0}%", $"Downloading {p * 100:F0}%", $"ダウンロード中 {p * 100:F0}%", $"다운로드 중 {p * 100:F0}%"));
             var path = await UpdateService.DownloadAsync(info, progress);
 
-            UpdateStatusText.Text = "安装程序已就绪，CoolRun 即将退出并更新…";
+            UpdateStatusText.Text = L.S("安装程序已就绪，CoolRun 即将退出并更新…");
             UpdateService.LaunchInstaller(path);
 
             // 安装器要覆盖的正是当前在跑的 exe，先让出文件锁再退出
@@ -344,7 +417,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            UpdateStatusText.Text = $"更新失败：{ex.Message}";
+            UpdateStatusText.Text = L.T($"更新失败：{ex.Message}", $"Update failed: {ex.Message}", $"更新失敗：{ex.Message}", $"업데이트 실패: {ex.Message}");
             CheckUpdateButton.IsEnabled = true;
         }
     }

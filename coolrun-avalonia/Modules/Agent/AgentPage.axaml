@@ -1,0 +1,23 @@
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Agent.AgentPage">
+
+  <Grid RowDefinitions="Auto,*,Auto" Margin="12,8,12,10">
+    <DockPanel Grid.Row="0" Margin="0,0,0,8">
+      <TextBlock x:Name="TitleText" Classes="sectionTitle" Text="{core:Loc 'AI 助手'}" Margin="0" />
+      <TextBlock x:Name="ModelText" Classes="hint" HorizontalAlignment="Right" VerticalAlignment="Center" />
+    </DockPanel>
+    <Border Grid.Row="1" Classes="card" Padding="0">
+      <TextBox x:Name="ChatLog" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+               BorderThickness="0" Background="Transparent" Padding="10" />
+    </Border>
+    <StackPanel Grid.Row="2" Spacing="6" Margin="0,8,0,0">
+      <TextBox x:Name="InputBox" Watermark="{core:Loc '输入问题…'}" AcceptsReturn="False" KeyDown="OnInputKeyDown" />
+      <DockPanel>
+        <Button x:Name="ClearButton" Content="{core:Loc '清空'}" Classes="segment" Click="OnClearClicked" />
+        <Button x:Name="SendButton" Content="{core:Loc '发送'}" Classes="segment" HorizontalAlignment="Right" Click="OnSendClicked" />
+      </DockPanel>
+      <TextBlock x:Name="StatusText" Classes="hint" TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
+</UserControl>

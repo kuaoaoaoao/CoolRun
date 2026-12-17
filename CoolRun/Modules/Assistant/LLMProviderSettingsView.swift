@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 // MARK: - LLM Provider 配置面板

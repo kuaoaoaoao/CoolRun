@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
+using CoolRun.Core;
 using CoolRun.Services;
 using CoolRun.Settings;
 
@@ -62,6 +63,12 @@ public class App : Application
             if (icons is { Count: > 0 })
             {
                 _trayIcon = icons[0];
+            }
+
+            // 无托盘环境（部分 Linux 桌面）时直接显示主窗口，避免启动后找不到入口。
+            if (OperatingSystem.IsLinux() && (icons is null || icons.Count == 0))
+            {
+                _mainWindow.Show();
             }
 
             _ = UpdateTrayTooltipLoopAsync();
@@ -144,7 +151,7 @@ public class App : Application
                     {
                         var quote = await GoldService.Shared.FetchQuoteAsync();
                         var change = quote.ChangeRatePercent is { } rate ? $" ({rate:+0.00;-0.00}%)" : "";
-                        _trayIcon.ToolTipText = $"CoolRun · 金价 ¥{quote.CnyPerGram:F2}/克{change}";
+                        _trayIcon.ToolTipText = L.T($"CoolRun · 金价 ¥{quote.CnyPerGram:F2}/克{change}", $"CoolRun · Gold ¥{quote.CnyPerGram:F2}/g{change}", $"CoolRun · 金価格 ¥{quote.CnyPerGram:F2}/g{change}", $"CoolRun · 금 시세 ¥{quote.CnyPerGram:F2}/g{change}");
                     }
                     catch
                     {

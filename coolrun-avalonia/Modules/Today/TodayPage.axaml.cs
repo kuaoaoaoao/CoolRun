@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using CoolRun.Core;
 using CoolRun.Services;
 
 namespace CoolRun.Modules.Today;
@@ -36,6 +37,8 @@ public partial class TodayPage : UserControl
         InitializeComponent();
 
         GoldCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.Gold);
+        CalendarCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.Calendar);
+        EnglishCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.English);
         SystemCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.Monitor);
         NotesCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.Notes);
         ClipboardCard.PointerPressed += (_, _) => NavigateRequested?.Invoke(ModuleKind.Clipboard);
@@ -48,6 +51,8 @@ public partial class TodayPage : UserControl
     public void RefreshLocal()
     {
         BuildGreeting();
+        RefreshCalendar();
+        RefreshEnglish();
         RefreshSystem();
         RefreshNotes();
         RefreshClipboard();
@@ -69,7 +74,7 @@ public partial class TodayPage : UserControl
         }
         catch (Exception ex)
         {
-            GoldMetaText.Text = $"金价获取失败：{ex.Message}";
+            GoldMetaText.Text = L.T($"金价获取失败：{ex.Message}", $"Gold price failed: {ex.Message}", $"金価格の取得に失敗：{ex.Message}", $"금 시세 가져오기 실패: {ex.Message}");
         }
         finally
         {
@@ -82,11 +87,11 @@ public partial class TodayPage : UserControl
         var hour = DateTime.Now.Hour;
         var greeting = hour switch
         {
-            < 6 => "夜深了",
-            < 12 => "早上好",
-            < 14 => "中午好",
-            < 18 => "下午好",
-            _ => "晚上好",
+            < 6 => L.S("夜深了"),
+            < 12 => L.S("早上好"),
+            < 14 => L.S("中午好"),
+            < 18 => L.S("下午好"),
+            _ => L.S("晚上好"),
         };
 
         GreetingText.Text = greeting;
@@ -94,15 +99,20 @@ public partial class TodayPage : UserControl
         var now = DateTime.Now;
         var weekday = now.DayOfWeek switch
         {
-            DayOfWeek.Monday => "星期一",
-            DayOfWeek.Tuesday => "星期二",
-            DayOfWeek.Wednesday => "星期三",
-            DayOfWeek.Thursday => "星期四",
-            DayOfWeek.Friday => "星期五",
-            DayOfWeek.Saturday => "星期六",
-            _ => "星期日",
+            DayOfWeek.Monday => L.S("星期一"),
+            DayOfWeek.Tuesday => L.S("星期二"),
+            DayOfWeek.Wednesday => L.S("星期三"),
+            DayOfWeek.Thursday => L.S("星期四"),
+            DayOfWeek.Friday => L.S("星期五"),
+            DayOfWeek.Saturday => L.S("星期六"),
+            _ => L.S("星期日"),
         };
-        SubtitleText.Text = now.ToString("yyyy年M月d日", CultureInfo.InvariantCulture) + " · " + weekday;
+        var dateText = L.T(
+            now.ToString("yyyy年M月d日", CultureInfo.InvariantCulture),
+            now.ToString("MMMM d, yyyy", L.Culture),
+            now.ToString("yyyy年M月d日", L.Culture),
+            now.ToString("yyyy년 M월 d일", L.Culture));
+        SubtitleText.Text = dateText + " · " + weekday;
     }
 
     private void ApplyGold(GoldQuote quote)
@@ -123,8 +133,36 @@ public partial class TodayPage : UserControl
 
         var stamp = quote.UpdatedAt.ToLocalTime().ToString("HH:mm");
         GoldMetaText.Text = quote.IsMarketClosed
-            ? $"休市 · 最后更新 {stamp} · {quote.Source}"
-            : $"更新于 {stamp} · {quote.Source}";
+            ? L.T($"休市 · 最后更新 {stamp} · {quote.Source}", $"Closed · last update {stamp} · {quote.Source}", $"休場 · 最終更新 {stamp} · {quote.Source}", $"장 마감 · 마지막 업데이트 {stamp} · {quote.Source}")
+            : L.T($"更新于 {stamp} · {quote.Source}", $"Updated {stamp} · {quote.Source}", $"更新 {stamp} · {quote.Source}", $"업데이트 {stamp} · {quote.Source}");
+    }
+
+    private void RefreshCalendar()
+    {
+        CalendarTitle.Text = L.T("日历", "Calendar", "カレンダー", "캘린더");
+        var upcoming = CalendarStore.Shared.Upcoming().FirstOrDefault();
+        if (upcoming.Event is null)
+        {
+            CalendarNextText.Text = L.T("暂无倒数日", "No countdowns", "予定なし", "디데이 없음");
+            CalendarMetaText.Text = L.T("在日历模块添加", "Add one in Calendar", "カレンダーで追加", "캘린더에서 추가");
+            return;
+        }
+        CalendarNextText.Text = upcoming.Event.Name;
+        CalendarMetaText.Text = upcoming.Days == 0
+            ? L.T("就是今天", "Today", "今日です", "오늘")
+            : L.T($"{upcoming.Days} 天后", $"in {upcoming.Days} days", $"{upcoming.Days}日後", $"{upcoming.Days}일 후");
+    }
+
+    private void RefreshEnglish()
+    {
+        EnglishTitle.Text = L.T("英语学习", "English", "英語学習", "영어 학습");
+        var summary = EnglishStore.Shared.Summary();
+        EnglishProgressText.Text = $"{summary.LearnedToday}/{summary.DailyTarget}";
+        EnglishMetaText.Text = L.T(
+            $"已掌握 {summary.MasteredCount} · 连续 {summary.Streak} 天",
+            $"Mastered {summary.MasteredCount} · Streak {summary.Streak}d",
+            $"習得 {summary.MasteredCount} · 連続 {summary.Streak}日",
+            $"숙달 {summary.MasteredCount} · 연속 {summary.Streak}일");
     }
 
     private void RefreshSystem()
@@ -187,7 +225,7 @@ public partial class TodayPage : UserControl
         {
             RecentNotes.Children.Add(new TextBlock
             {
-                Text = "还没有笔记。",
+                Text = L.S("还没有笔记。"),
                 Foreground = TertiaryBrush,
                 FontSize = 11.5,
             });
@@ -209,11 +247,11 @@ public partial class TodayPage : UserControl
     private void RefreshClipboard()
     {
         var entries = ClipboardStore.Shared.Entries;
-        ClipboardCountText.Text = $"{entries.Count} 条记录";
+        ClipboardCountText.Text = L.T($"{entries.Count} 条记录", $"{entries.Count} items", $"{entries.Count} 件", $"{entries.Count}개");
 
         var latest = entries.OrderByDescending(entry => entry.CapturedAt).FirstOrDefault();
         ClipboardPreviewText.Text = latest is null
-            ? "复制点什么就会出现在这里。"
+            ? L.S("复制点什么就会出现在这里。")
             : latest.Preview;
     }
 }

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 事件影响领域模型

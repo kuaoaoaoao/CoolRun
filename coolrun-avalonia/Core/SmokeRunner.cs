@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
+using CoolRun.Modules.Agent;
+using CoolRun.Modules.Calendar;
 using CoolRun.Modules.Clipboard;
+using CoolRun.Modules.Diagnostics;
+using CoolRun.Modules.English;
 using CoolRun.Modules.Gold;
 using CoolRun.Modules.Monitor;
 using CoolRun.Modules.Notes;
@@ -29,8 +33,12 @@ public static class SmokeRunner
             ("Today", () => new TodayPage()),
             ("Monitor", () => new MonitorPage()),
             ("Gold", () => new GoldPage()),
+            ("Calendar", () => new CalendarPage()),
+            ("English", () => new EnglishPage()),
             ("Notes", () => new NotesPage()),
             ("Clipboard", () => new ClipboardPage()),
+            ("Agent", () => new AgentPage()),
+            ("Diagnostics", () => new DiagnosticsPage()),
             ("Settings", () => new SettingsWindow()),
         };
 

@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 文本形式的工具调用兜底

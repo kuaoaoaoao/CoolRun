@@ -1,3 +1,4 @@
+import CoolRunCore
 import AppKit
 
 enum ClaudeDestination: Equatable {

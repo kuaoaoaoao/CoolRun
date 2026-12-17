@@ -1,3 +1,4 @@
+import CoolRunCore
 import SwiftUI
 
 // MARK: - 设置 · AI 助手

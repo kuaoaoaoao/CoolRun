@@ -1,3 +1,4 @@
+import CoolRunCore
 import CoreGraphics
 import Foundation
 

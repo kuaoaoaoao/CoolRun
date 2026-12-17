@@ -1,31 +1,9 @@
+import CoolRunCore
 import Foundation
 
 // MARK: - 国际市场参考
 
 /// 国际市场快照：伦敦金、美元指数、美元兑人民币。
-struct GoldGlobalSnapshot: Equatable, Sendable {
-    /// XAUUSD 现价（美元/盎司）
-    let xauUsd: Double
-    /// XAUUSD 昨收（用于算涨跌）
-    let xauPrevClose: Double?
-    /// USD/CNY 汇率
-    let usdCny: Double
-    /// 美元指数
-    let dollarIndex: Double?
-    let updatedAt: Date
-
-    /// 国际金价折算国内克价：美元/盎司 ÷ 31.1034768 克/盎司 × 汇率。
-    var convertedCnyPerGram: Double {
-        xauUsd / 31.1034768 * usdCny
-    }
-
-    /// XAUUSD 当日涨跌幅（%），无昨收时为 nil。
-    var xauChangePercent: Double? {
-        guard let xauPrevClose, xauPrevClose > 0 else { return nil }
-        return (xauUsd - xauPrevClose) / xauPrevClose * 100
-    }
-}
-
 /// 新浪行情接口（免鉴权，需 Referer 头，响应为 GB18030 编码的 JS 变量文本）。
 final class GoldGlobalMarketService: Sendable {
     static let shared = GoldGlobalMarketService()

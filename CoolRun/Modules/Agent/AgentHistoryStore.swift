@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 一条落盘的对话记录。只存用户和助手说过的话，工具调用过程不进历史。

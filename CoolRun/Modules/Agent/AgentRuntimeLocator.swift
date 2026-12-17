@@ -1,3 +1,4 @@
+import CoolRunCore
 import Foundation
 
 /// 找 DeepSeek Harness 运行时。

@@ -1,0 +1,17 @@
+<UserControl xmlns:core="using:CoolRun.Core" xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="CoolRun.Modules.Diagnostics.DiagnosticsPage">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="14,12,14,14" Spacing="10">
+      <DockPanel>
+        <TextBlock x:Name="TitleText" Classes="sectionTitle" Text="{core:Loc '诊断'}" Margin="0" />
+        <Button x:Name="RunButton" Content="{core:Loc '运行检查'}" Classes="segment" HorizontalAlignment="Right" Click="OnRunClicked" />
+      </DockPanel>
+      <TextBlock x:Name="HintText" Classes="hint" TextWrapping="Wrap" />
+      <Border Classes="card">
+        <StackPanel x:Name="ResultList" Spacing="8" />
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
