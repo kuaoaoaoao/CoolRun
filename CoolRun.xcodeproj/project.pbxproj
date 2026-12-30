@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C30000000000000000000020 /* CoolRun-watchOS.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = C30000000000000000000001 /* CoolRun-watchOS.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CAFE01CAFE01CAFE01CAF001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE02CAFE02CAFE02CAF002 /* PostHog */; };
 		CAFE07CAFE07CAFE07CAF007 /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
 		CAFE08CAFE08CAFE08CAF008 /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
@@ -14,10 +15,10 @@
 		CAFE0ACA0ACA0ACA0ACA0A /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
 		CAFE0BCAFE0BCAFE0BCAFE0B /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
 		CAFE0CCAFE0CCAFE0CCAFE0C /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
-		F60000000000000000000020 /* CoolRun-iOSShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* CoolRun-iOSShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CAFE0DCAFE0DCAFE0DCAF00D /* CoolRunCore in Frameworks */ = {isa = PBXBuildFile; productRef = CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */; };
-		E50000000000000000000020 /* CoolRun-watchOSWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E50000000000000000000001 /* CoolRun-watchOSWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D40000000000000000000020 /* CoolRun-iOSWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D40000000000000000000001 /* CoolRun-iOSWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E50000000000000000000020 /* CoolRun-watchOSWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E50000000000000000000001 /* CoolRun-watchOSWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F60000000000000000000020 /* CoolRun-iOSShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F60000000000000000000001 /* CoolRun-iOSShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -28,19 +29,19 @@
 			remoteGlobalIDString = 8FCE25472FBE97330023FC83;
 			remoteInfo = CoolRun;
 		};
+		C30000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8FCE25402FBE97330023FC83 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C30000000000000000000006;
+			remoteInfo = "CoolRun-watchOS";
+		};
 		D40000000000000000000011 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8FCE25402FBE97330023FC83 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = D40000000000000000000006;
 			remoteInfo = "CoolRun-iOSWidget";
-		};
-		F60000000000000000000011 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 8FCE25402FBE97330023FC83 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = F60000000000000000000006;
-			remoteInfo = "CoolRun-iOSShare";
 		};
 		E50000000000000000000011 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -49,9 +50,27 @@
 			remoteGlobalIDString = E50000000000000000000006;
 			remoteInfo = "CoolRun-watchOSWidget";
 		};
+		F60000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8FCE25402FBE97330023FC83 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F60000000000000000000006;
+			remoteInfo = "CoolRun-iOSShare";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		C30000000000000000000013 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				C30000000000000000000020 /* CoolRun-watchOS.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D40000000000000000000013 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -82,19 +101,12 @@
 		A10000000000000000000001 /* CoolRunTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CoolRunTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B20000000000000000000001 /* CoolRun-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CoolRun-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C30000000000000000000001 /* CoolRun-watchOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "CoolRun-watchOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		F60000000000000000000001 /* CoolRun-iOSShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "CoolRun-iOSShare.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		D40000000000000000000001 /* CoolRun-iOSWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "CoolRun-iOSWidget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E50000000000000000000001 /* CoolRun-watchOSWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "CoolRun-watchOSWidget.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		F60000000000000000000001 /* CoolRun-iOSShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "CoolRun-iOSShare.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		CAFE04CAFE04CAFE04CAF004 /* Exceptions for "CoolRun" folder in "CoolRun" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 8FCE25472FBE97330023FC83 /* CoolRun */;
-		};
 		B20000000000000000000010 /* Exceptions for "CoolRun-iOS" folder in "CoolRun-iOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -103,13 +115,20 @@
 			);
 			target = B20000000000000000000006 /* CoolRun-iOS */;
 		};
-		F60000000000000000000010 /* Exceptions for "CoolRun-iOSShare" folder in "CoolRun-iOSShare" target */ = {
+		C30000000000000000000010 /* Exceptions for "CoolRun-watchOS" folder in "CoolRun-watchOS" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				CoolRun-iOSShare.entitlements,
+				CoolRun-watchOS.entitlements,
 			);
-			target = F60000000000000000000006 /* CoolRun-iOSShare */;
+			target = C30000000000000000000006 /* CoolRun-watchOS */;
+		};
+		CAFE04CAFE04CAFE04CAF004 /* Exceptions for "CoolRun" folder in "CoolRun" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8FCE25472FBE97330023FC83 /* CoolRun */;
 		};
 		D40000000000000000000010 /* Exceptions for "CoolRun-iOSWidget" folder in "CoolRun-iOSWidget" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -127,12 +146,13 @@
 			);
 			target = E50000000000000000000006 /* CoolRun-watchOSWidget */;
 		};
-		E50000000000000000000014 /* Exceptions for "CoolRun-watchOS" folder in "CoolRun-watchOS" target */ = {
+		F60000000000000000000010 /* Exceptions for "CoolRun-iOSShare" folder in "CoolRun-iOSShare" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				CoolRun-watchOS.entitlements,
+				Info.plist,
+				CoolRun-iOSShare.entitlements,
 			);
-			target = C30000000000000000000006 /* CoolRun-watchOS */;
+			target = F60000000000000000000006 /* CoolRun-iOSShare */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -161,17 +181,9 @@
 		C30000000000000000000002 /* CoolRun-watchOS */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				E50000000000000000000014 /* Exceptions for "CoolRun-watchOS" folder in "CoolRun-watchOS" target */,
+				C30000000000000000000010 /* Exceptions for "CoolRun-watchOS" folder in "CoolRun-watchOS" target */,
 			);
 			path = "CoolRun-watchOS";
-			sourceTree = "<group>";
-		};
-		F60000000000000000000002 /* CoolRun-iOSShare */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				F60000000000000000000010 /* Exceptions for "CoolRun-iOSShare" folder in "CoolRun-iOSShare" target */,
-			);
-			path = "CoolRun-iOSShare";
 			sourceTree = "<group>";
 		};
 		D40000000000000000000002 /* CoolRun-iOSWidget */ = {
@@ -188,6 +200,14 @@
 				E50000000000000000000010 /* Exceptions for "CoolRun-watchOSWidget" folder in "CoolRun-watchOSWidget" target */,
 			);
 			path = "CoolRun-watchOSWidget";
+			sourceTree = "<group>";
+		};
+		F60000000000000000000002 /* CoolRun-iOSShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				F60000000000000000000010 /* Exceptions for "CoolRun-iOSShare" folder in "CoolRun-iOSShare" target */,
+			);
+			path = "CoolRun-iOSShare";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -226,14 +246,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F60000000000000000000003 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				CAFE0DCAFE0DCAFE0DCAF00D /* CoolRunCore in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		D40000000000000000000003 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -247,6 +259,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				CAFE0CCAFE0CCAFE0CCAFE0C /* CoolRunCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F60000000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CAFE0DCAFE0DCAFE0DCAF00D /* CoolRunCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -308,6 +328,58 @@
 			productReference = 8FCE25482FBE97330023FC83 /* CoolRun.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A10000000000000000000006 /* CoolRunTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000007 /* Build configuration list for PBXNativeTarget "CoolRunTests" */;
+			buildPhases = (
+				A10000000000000000000004 /* Sources */,
+				A10000000000000000000003 /* Frameworks */,
+				A10000000000000000000005 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000000011 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000002 /* CoolRunTests */,
+			);
+			name = CoolRunTests;
+			packageProductDependencies = (
+				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
+			);
+			productName = CoolRunTests;
+			productReference = A10000000000000000000001 /* CoolRunTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B20000000000000000000006 /* CoolRun-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B20000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOS" */;
+			buildPhases = (
+				B20000000000000000000005 /* Sources */,
+				B20000000000000000000003 /* Frameworks */,
+				B20000000000000000000004 /* Resources */,
+				D40000000000000000000013 /* Embed Foundation Extensions */,
+				C30000000000000000000013 /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D40000000000000000000012 /* PBXTargetDependency */,
+				F60000000000000000000012 /* PBXTargetDependency */,
+				C30000000000000000000012 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B20000000000000000000002 /* CoolRun-iOS */,
+			);
+			name = "CoolRun-iOS";
+			packageProductDependencies = (
+				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
+			);
+			productName = "CoolRun-iOS";
+			productReference = B20000000000000000000001 /* CoolRun-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
 		C30000000000000000000006 /* CoolRun-watchOS */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = C30000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-watchOS" */;
@@ -332,6 +404,29 @@
 			productName = "CoolRun-watchOS";
 			productReference = C30000000000000000000001 /* CoolRun-watchOS.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D40000000000000000000006 /* CoolRun-iOSWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D40000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOSWidget" */;
+			buildPhases = (
+				D40000000000000000000005 /* Sources */,
+				D40000000000000000000003 /* Frameworks */,
+				D40000000000000000000004 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D40000000000000000000002 /* CoolRun-iOSWidget */,
+			);
+			name = "CoolRun-iOSWidget";
+			packageProductDependencies = (
+				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
+			);
+			productName = "CoolRun-iOSWidget";
+			productReference = D40000000000000000000001 /* CoolRun-iOSWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 		E50000000000000000000006 /* CoolRun-watchOSWidget */ = {
 			isa = PBXNativeTarget;
@@ -378,79 +473,6 @@
 			productName = "CoolRun-iOSShare";
 			productReference = F60000000000000000000001 /* CoolRun-iOSShare.appex */;
 			productType = "com.apple.product-type.app-extension";
-		};
-		D40000000000000000000006 /* CoolRun-iOSWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = D40000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOSWidget" */;
-			buildPhases = (
-				D40000000000000000000005 /* Sources */,
-				D40000000000000000000003 /* Frameworks */,
-				D40000000000000000000004 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				D40000000000000000000002 /* CoolRun-iOSWidget */,
-			);
-			name = "CoolRun-iOSWidget";
-			packageProductDependencies = (
-				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
-			);
-			productName = "CoolRun-iOSWidget";
-			productReference = D40000000000000000000001 /* CoolRun-iOSWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
-		};
-		B20000000000000000000006 /* CoolRun-iOS */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B20000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOS" */;
-			buildPhases = (
-				B20000000000000000000005 /* Sources */,
-				B20000000000000000000003 /* Frameworks */,
-				B20000000000000000000004 /* Resources */,
-				D40000000000000000000013 /* Embed Foundation Extensions */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				D40000000000000000000012 /* PBXTargetDependency */,
-				F60000000000000000000012 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				B20000000000000000000002 /* CoolRun-iOS */,
-			);
-			name = "CoolRun-iOS";
-			packageProductDependencies = (
-				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
-			);
-			productName = "CoolRun-iOS";
-			productReference = B20000000000000000000001 /* CoolRun-iOS.app */;
-			productType = "com.apple.product-type.application";
-		};
-		A10000000000000000000006 /* CoolRunTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = A10000000000000000000007 /* Build configuration list for PBXNativeTarget "CoolRunTests" */;
-			buildPhases = (
-				A10000000000000000000004 /* Sources */,
-				A10000000000000000000003 /* Frameworks */,
-				A10000000000000000000005 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				A10000000000000000000011 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				A10000000000000000000002 /* CoolRunTests */,
-			);
-			name = CoolRunTests;
-			packageProductDependencies = (
-				CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */,
-			);
-			productName = CoolRunTests;
-			productReference = A10000000000000000000001 /* CoolRunTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -544,13 +566,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F60000000000000000000004 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		D40000000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -559,6 +574,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E50000000000000000000004 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F60000000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -596,13 +618,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		F60000000000000000000005 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		D40000000000000000000005 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -617,6 +632,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F60000000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -624,6 +646,11 @@
 			isa = PBXTargetDependency;
 			target = 8FCE25472FBE97330023FC83 /* CoolRun */;
 			targetProxy = A10000000000000000000010 /* PBXContainerItemProxy */;
+		};
+		C30000000000000000000012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C30000000000000000000006 /* CoolRun-watchOS */;
+			targetProxy = C30000000000000000000011 /* PBXContainerItemProxy */;
 		};
 		D40000000000000000000012 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -791,9 +818,9 @@
 				PRODUCT_MODULE_NAME = CoolRun;
 				PRODUCT_NAME = CoolRun;
 				REGISTER_APP_GROUPS = YES;
-				SDKROOT = auto;
+				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -838,9 +865,9 @@
 				PRODUCT_MODULE_NAME = CoolRun;
 				PRODUCT_NAME = CoolRun;
 				REGISTER_APP_GROUPS = YES;
-				SDKROOT = auto;
+				SDKROOT = macosx;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SUPPORTED_PLATFORMS = macosx;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -890,6 +917,8 @@
 		B20000000000000000000007 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOS/CoolRun-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -923,6 +952,8 @@
 		B20000000000000000000008 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOS/CoolRun-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
@@ -956,19 +987,23 @@
 		C30000000000000000000007 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "CoolRun-watchOS/CoolRun-watchOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "CoolRun-watchOS/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CoolRun;
 				INFOPLIST_KEY_WKApplication = YES;
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "kuao.CoolRun.iOS";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = kuao.CoolRun.iOS;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "kuao.CoolRun.iOS.watchkitapp";
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -983,20 +1018,23 @@
 		C30000000000000000000008 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "CoolRun-watchOS/CoolRun-watchOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "CoolRun-watchOS/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = CoolRun;
 				INFOPLIST_KEY_WKApplication = YES;
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "kuao.CoolRun.iOS";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = kuao.CoolRun.iOS;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "kuao.CoolRun.iOS.watchkitapp";
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
-				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SKIP_INSTALL = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1004,58 +1042,6 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
-			};
-			name = Release;
-		};
-		F60000000000000000000007 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOSShare/CoolRun-iOSShare.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "CoolRun-iOSShare/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Share";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.share;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		F60000000000000000000008 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOSShare/CoolRun-iOSShare.entitlements";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "CoolRun-iOSShare/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Share";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.share;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = iphoneos;
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -1070,7 +1056,10 @@
 				INFOPLIST_FILE = "CoolRun-iOSWidget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Widget";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
 				MARKETING_VERSION = 4.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1096,7 +1085,10 @@
 				INFOPLIST_FILE = "CoolRun-iOSWidget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Widget";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
 				MARKETING_VERSION = 4.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1121,9 +1113,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "CoolRun-watchOSWidget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Widget";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
 				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "kuao.CoolRun.iOS.watchkitapp.widget";
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.watchkitapp.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1147,9 +1142,12 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "CoolRun-watchOSWidget/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Widget";
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks @executable_path/../../Frameworks";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
 				MARKETING_VERSION = 4.3.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "kuao.CoolRun.iOS.watchkitapp.widget";
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.watchkitapp.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -1160,6 +1158,64 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		F60000000000000000000007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOSShare/CoolRun-iOSShare.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "CoolRun-iOSShare/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Share";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 4.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F60000000000000000000008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = "CoolRun-iOSShare/CoolRun-iOSShare.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "CoolRun-iOSShare/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "CoolRun Share";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 4.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = kuao.CoolRun.iOS.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -1211,15 +1267,6 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		F60000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOSShare" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				F60000000000000000000007 /* Debug */,
-				F60000000000000000000008 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		D40000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOSWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1234,6 +1281,15 @@
 			buildConfigurations = (
 				E50000000000000000000007 /* Debug */,
 				E50000000000000000000008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F60000000000000000000009 /* Build configuration list for PBXNativeTarget "CoolRun-iOSShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F60000000000000000000007 /* Debug */,
+				F60000000000000000000008 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -1259,15 +1315,15 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = CAFE05CAFE05CAFE05CAF005 /* XCLocalSwiftPackageReference "CoolRunCore" */;
-			productName = CoolRunCore;
-		};
 		CAFE02CAFE02CAFE02CAF002 /* PostHog */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = CAFE03CAFE03CAFE03CAF003 /* XCRemoteSwiftPackageReference "posthog-ios" */;
 			productName = PostHog;
+		};
+		CAFE06CAFE06CAFE06CAF006 /* CoolRunCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CAFE05CAFE05CAFE05CAF005 /* XCLocalSwiftPackageReference "CoolRunCore" */;
+			productName = CoolRunCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

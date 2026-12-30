@@ -332,6 +332,42 @@ xcodebuild -project CoolRun.xcodeproj -scheme CoolRun-iOS \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
+### 打包 iPhone 版（IPA）
+
+iPhone 真机包用同一个工程的 `CoolRun-iOS` scheme 打，脚本封装了归档 + 导出：
+
+```bash
+./scripts/package-ios.sh              # 个人免费团队：归档 → 导出 development IPA → 装到已连接的 iPhone 并启动
+./scripts/package-ios.sh --no-install # 只导出 IPA（生成在仓库根目录 CoolRun-iOS.ipa）
+```
+
+- **免费个人团队**（Apple ID 在 Xcode 里登录为 Personal Team）：只能装自己已注册的设备，描述文件 **7 天过期**，过期后重跑脚本即可。免费团队不支持 App Groups，脚本归档时会临时用空 entitlements 覆盖（不改工程文件），所以这个包里的 Widget 与分享扩展无法和主 App 共享数据，其余功能不受影响。
+- **付费开发者团队**（$99/年，需要 Apple Distribution 证书）：先设置 `TEAM_ID`，再走正式归档，保留 App Groups：
+
+  ```bash
+  TEAM_ID=你的TeamID ./scripts/package-ios.sh --appstore   # 导出 App Store Connect 用的 IPA
+  TEAM_ID=你的TeamID ./scripts/package-ios.sh --appstore --upload   # 直接上传 App Store Connect（需已配置账号/API Key）
+  ```
+
+  导出的 IPA 用 Xcode Organizer（Window → Organizer → Distribute App）或 Transporter 上传，之后在 App Store Connect 里发 TestFlight / 提审。
+- **Xcode 图形界面**：选 `CoolRun-iOS` scheme → 选中你的 iPhone（或 Any iOS Device）→ Product → Archive → Organizer → Distribute App → 选 Development（直接装自己手机）或 App Store Connect（TestFlight/上架）。注意免费团队直接 Archive 会因 App Groups 报签名错误，此时请用上面的脚本。
+
+### 装到 Apple Watch
+
+`CoolRun-watchOS`（内含表盘小组件）已通过 `Embed Watch Content` 嵌入 `CoolRun-iOS.app/Watch/CoolRun-watchOS.app`，平时打包或安装 `CoolRun-iOS` 会一并带上，不需要单独装 watchOS：
+
+- **付费团队上架 / TestFlight**：直接用 `TEAM_ID=你的TeamID ./scripts/package-ios.sh --appstore` 或 Xcode Organizer 分发即可，Watch App 会随 iOS App 自动分发。
+- **免费个人团队**：先让 Xcode 识别到配对的 Apple Watch（手表开启开发者模式 → iPhone 连 Mac → **Xcode → Open Developer Tool → Device Hub**，旧版 Xcode 为 **Window → Devices and Simulators**），再重跑 `./scripts/package-ios.sh`；新连上的手表首次注册 UDID 后，再由脚本直接把 `CoolRun-iOS.app` 与 `Watch/CoolRun-watchOS.app` 推到手机和手表。
+
+如需单独构建并直接往手表推包（备用），可用：
+
+```bash
+./scripts/package-watchos.sh              # 构建 → 安装到可见的 Apple Watch 并启动
+./scripts/package-watchos.sh --no-install # 只构建（产物在 .build/ios/CoolRun-watchOS.app）
+```
+
+和 iPhone 版一样，脚本用免费个人团队签名时会临时去掉 App Groups：手表 App 本体和 WatchConnectivity 同步正常，但**表盘小组件拿不到共享数据**；描述文件 7 天过期，过期后重跑脚本即可。
+
 ## 金价数据说明
 
 当前行情与市场背景来自多个公开接口：
