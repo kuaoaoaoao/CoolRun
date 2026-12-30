@@ -58,7 +58,11 @@ struct CoolRunWidgetEntryView: View {
         switch family {
         case .accessoryInline:
             if let snapshot, let price = snapshot.goldPrice {
-                Text("Gold \(price, specifier: "%.2f") · \(snapshot.countdownDays ?? 0)d")
+                if let days = snapshot.countdownDays {
+                    Text("Gold \(price, specifier: "%.2f") · \(days)d")
+                } else {
+                    Text("Gold \(price, specifier: "%.2f")")
+                }
             } else {
                 Text("CoolRun")
             }
@@ -106,9 +110,15 @@ struct CoolRunWidgetEntryView: View {
                     .font(.system(size: family == .systemSmall ? 22 : 26, weight: .bold, design: .rounded))
                     .minimumScaleFactor(0.7)
                 if let change = snapshot?.goldChange {
-                    Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f") (\(snapshot?.goldRate ?? 0, specifier: "%+.2f")%)")
-                        .font(.caption2)
-                        .foregroundStyle(change >= 0 ? Color.red : Color.green)
+                    if let rate = snapshot?.goldRate {
+                        Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f") (\(rate, specifier: "%+.2f")%)")
+                            .font(.caption2)
+                            .foregroundStyle(change >= 0 ? Color.red : Color.green)
+                    } else {
+                        Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f")")
+                            .font(.caption2)
+                            .foregroundStyle(change >= 0 ? Color.red : Color.green)
+                    }
                 }
             } else {
                 Text("--")

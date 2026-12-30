@@ -145,11 +145,7 @@ final class IOSCalendarStore {
     }
 
     func upcomingCountdowns(from now: Date = Date()) -> [(CountdownEvent, Date, Int)] {
-        countdowns.compactMap { event in
-            guard let next = event.nextOccurrence(after: now),
-                  let days = event.daysRemaining(from: now) else { return nil }
-            return (event, next, days)
-        }.sorted { $0.2 < $1.2 }
+        CountdownEvent.upcoming(from: countdowns, now: now)
     }
 
     func todayBirthdays(on date: Date = Date()) -> [Birthday] {

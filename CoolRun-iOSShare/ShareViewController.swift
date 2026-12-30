@@ -14,6 +14,14 @@ final class ShareViewController: UIViewController {
     private var pendingImage: UIImage?
     private var loadingCount = 0
 
+    private let lang: AppLanguage = {
+        let code = Locale.preferredLanguages.first?.lowercased() ?? "en"
+        if code.hasPrefix("zh") { return .chinese }
+        if code.hasPrefix("ja") { return .japanese }
+        if code.hasPrefix("ko") { return .korean }
+        return .english
+    }()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
@@ -31,17 +39,17 @@ final class ShareViewController: UIViewController {
         previewLabel.textColor = .secondaryLabel
         previewLabel.numberOfLines = 0
         previewLabel.textAlignment = .center
-        previewLabel.text = "Loading…"
+        previewLabel.text = lang.t("Loading…", "加载中…", "読み込み中…", "불러오는 중…")
 
-        clipboardButton.setTitle("Save to Clipboard", for: .normal)
+        clipboardButton.setTitle(lang.t("Save to Clipboard", "保存到剪切板", "クリップボードに保存", "클립보드에 저장"), for: .normal)
         clipboardButton.addTarget(self, action: #selector(saveToClipboard), for: .touchUpInside)
         clipboardButton.isEnabled = false
 
-        noteButton.setTitle("Save to Notes", for: .normal)
+        noteButton.setTitle(lang.t("Save to Notes", "保存到备忘录", "メモに保存", "메모에 저장"), for: .normal)
         noteButton.addTarget(self, action: #selector(saveToNotes), for: .touchUpInside)
         noteButton.isEnabled = false
 
-        cancelButton.setTitle("Cancel", for: .normal)
+        cancelButton.setTitle(lang.t("Cancel", "取消", "キャンセル", "취소"), for: .normal)
         cancelButton.addTarget(self, action: #selector(cancel), for: .touchUpInside)
 
         let stack = UIStackView(arrangedSubviews: [titleLabel, previewLabel, clipboardButton, noteButton, cancelButton])
@@ -123,7 +131,12 @@ final class ShareViewController: UIViewController {
 
     private func updatePreview() {
         if let image = pendingImage {
-            previewLabel.text = "Image \(Int(image.size.width))×\(Int(image.size.height))"
+            previewLabel.text = lang.t(
+                "Image \(Int(image.size.width))×\(Int(image.size.height))",
+                "图片 \(Int(image.size.width))×\(Int(image.size.height))",
+                "画像 \(Int(image.size.width))×\(Int(image.size.height))",
+                "이미지 \(Int(image.size.width))×\(Int(image.size.height))"
+            )
             clipboardButton.isEnabled = true
             noteButton.isEnabled = false
         } else if !pendingText.isEmpty {
@@ -131,7 +144,7 @@ final class ShareViewController: UIViewController {
             clipboardButton.isEnabled = true
             noteButton.isEnabled = true
         } else {
-            previewLabel.text = "Nothing to share"
+            previewLabel.text = lang.t("Nothing to share", "没有可分享的内容", "共有できる内容がありません", "공유할 내용이 없습니다")
             clipboardButton.isEnabled = false
             noteButton.isEnabled = false
         }

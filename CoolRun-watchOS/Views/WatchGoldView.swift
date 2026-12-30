@@ -3,40 +3,38 @@ import SwiftUI
 
 struct WatchGoldView: View {
     @EnvironmentObject private var settings: WatchSettings
-    @StateObject private var session = WatchSessionManager.shared
+    @EnvironmentObject private var session: WatchSessionManager
     private var lang: AppLanguage { settings.language }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 8) {
-                    if let quote = session.snapshot.goldQuote {
-                        Text(quote.cnyPerGram, format: .number.precision(.fractionLength(2)))
-                            .font(.system(size: 32, weight: .bold, design: .rounded))
-                            .monospacedDigit()
-                        if let change = quote.changeAmount {
-                            Text("\(change >= 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(2)))) (\(quote.changeRatePercent ?? 0, specifier: "%.2f")%)")
-                                .font(.headline)
-                                .foregroundStyle(change >= 0 ? Color.red : Color.green)
-                        }
-                        Text("\(quote.source) · \(quote.updatedAt.formatted(date: .omitted, time: .shortened))")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(lang.t("No price yet", "暂无金价", "価格なし", "시세 없음"))
-                            .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(spacing: 8) {
+                if let quote = session.snapshot.goldQuote {
+                    Text(quote.cnyPerGram, format: .number.precision(.fractionLength(2)))
+                        .font(.system(size: 32, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    if let change = quote.changeAmount, let changeText = watchGoldChangeText(for: quote) {
+                        Text(changeText)
+                            .font(.headline)
+                            .foregroundStyle(change >= 0 ? Color.red : Color.green)
                     }
-                    sparkline
-                    Button {
-                        Task { await session.refreshGold() }
-                    } label: {
-                        Label(lang.t("Refresh", "刷新", "更新", "새로고침"), systemImage: "arrow.clockwise")
-                    }
-                    .buttonStyle(.bordered)
+                    Text("\(quote.source) · \(quote.updatedAt.formatted(date: .omitted, time: .shortened))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text(lang.t("No price yet", "暂无金价", "価格なし", "시세 없음"))
+                        .foregroundStyle(.secondary)
                 }
+                sparkline
+                Button {
+                    Task { await session.refreshGold() }
+                } label: {
+                    Label(lang.t("Refresh", "刷新", "更新", "새로고침"), systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
             }
-            .navigationTitle(lang.t("Gold", "金价", "金価格", "금 시세"))
         }
+        .navigationTitle(lang.t("Gold", "金价", "金価格", "금 시세"))
     }
 
     private var sparkline: some View {

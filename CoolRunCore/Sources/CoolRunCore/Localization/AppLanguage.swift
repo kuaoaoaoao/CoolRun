@@ -20,6 +20,10 @@ public enum AppLanguage: String, CaseIterable, Identifiable, Sendable {
     public var locale: Locale {
         Locale(identifier: rawValue)
     }
+
+    public func t(_ en: String, _ zh: String, _ ja: String, _ ko: String) -> String {
+        LocalizedString.l(self, en: en, zh: zh, ja: ja, ko: ko)
+    }
 }
 
 /// 未显式传入语言时使用的默认语言。App 启动时由 AppSettings 同步当前设置。

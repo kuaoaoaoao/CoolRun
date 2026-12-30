@@ -58,9 +58,8 @@ final class WatchSyncBridge: NSObject, ObservableObject, WCSessionDelegate {
             session.sendMessage(payload, replyHandler: nil) { [weak self] error in
                 Task { @MainActor in self?.lastError = error.localizedDescription }
             }
-        } else {
-            session.transferUserInfo(payload)
         }
+        // updateApplicationContext 采用最新快照覆盖策略，避免离线时 transferUserInfo 堆积旧快照。
         do {
             try session.updateApplicationContext(payload)
             lastSyncAt = Date()
@@ -73,17 +72,11 @@ final class WatchSyncBridge: NSObject, ObservableObject, WCSessionDelegate {
     private func updateWidgetSnapshot() {
         let gold = IOSGoldStore.shared
         let calendar = IOSCalendarStore.shared
-        let next = calendar.upcomingCountdowns().first
-        let english = EnglishProgressStore.shared.summary(dailyTarget: 10)
-        let snapshot = WidgetSnapshot(
-            goldPrice: gold.quote?.cnyPerGram ?? gold.records.last?.price,
-            goldChange: gold.quote?.changeAmount,
-            goldRate: gold.quote?.changeRatePercent,
-            goldUpdatedAt: gold.quote?.updatedAt ?? gold.records.last?.timestamp,
-            countdownName: next?.0.name,
-            countdownDays: next?.2,
-            englishLearned: english.learnedCount,
-            englishTarget: english.dailyTarget,
+        let snapshot = WidgetSnapshot.make(
+            goldQuote: gold.quote,
+            lastRecord: gold.records.last,
+            nextCountdown: CountdownEvent.upcoming(from: calendar.countdowns).first,
+            english: EnglishProgressStore.shared.summary(dailyTarget: 10),
             notesCount: NotesStore.shared.notes.count
         )
         WidgetSharedStore.save(snapshot)

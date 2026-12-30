@@ -3,44 +3,43 @@ import SwiftUI
 
 struct WatchTodayView: View {
     @EnvironmentObject private var settings: WatchSettings
-    @StateObject private var session = WatchSessionManager.shared
+    @EnvironmentObject private var session: WatchSessionManager
     @ObservedObject private var english = EnglishProgressStore.shared
     private var lang: AppLanguage { settings.language }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 8) {
-                    goldCard
-                    countdownCard
-                    englishCard
-                    languagePicker
-                }
-            }
-            .navigationTitle(lang.t("Today", "今日", "今日", "오늘"))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        Task { await session.refreshGold() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                }
+        ScrollView {
+            VStack(spacing: 8) {
+                goldCard
+                countdownCard
+                englishCard
+                languagePicker
             }
         }
+        .navigationTitle(lang.t("Today", "今日", "今日", "오늘"))
     }
 
     private var goldCard: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(lang.t("Gold", "金价", "金価格", "금 시세"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack {
+                Text(lang.t("Gold", "金价", "金価格", "금 시세"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    Task { await session.refreshGold() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+            }
             if let quote = session.snapshot.goldQuote {
                 Text(quote.cnyPerGram, format: .number.precision(.fractionLength(2)))
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                if let change = quote.changeAmount {
-                    Text("\(change >= 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(2)))) (\(quote.changeRatePercent ?? 0, specifier: "%.2f")%)")
+                if let change = quote.changeAmount, let changeText = watchGoldChangeText(for: quote) {
+                    Text(changeText)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(change >= 0 ? Color.red : Color.green)
                 }
@@ -62,17 +61,14 @@ struct WatchTodayView: View {
     }
 
     private var countdownCard: some View {
-        let upcoming = session.snapshot.countdowns.compactMap { event -> (CountdownEvent, Int)? in
-            guard let days = event.daysRemaining() else { return nil }
-            return (event, days)
-        }.sorted { $0.1 < $1.1 }.first
+        let upcoming = CountdownEvent.upcoming(from: session.snapshot.countdowns).first
         return VStack(alignment: .leading, spacing: 4) {
             Text(lang.t("Next countdown", "下一个倒数日", "次のカウントダウン", "다음 디데이"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if let upcoming {
-                Text(upcoming.0.name).font(.headline).lineLimit(1)
-                Text(upcoming.1 == 0 ? lang.t("Today", "今天", "今日", "오늘") : lang.t("\(upcoming.1)d", "\(upcoming.1) 天", "\(upcoming.1)日", "\(upcoming.1)일"))
+                Text(upcoming.event.name).font(.headline).lineLimit(1)
+                Text(upcoming.days == 0 ? lang.t("Today", "今天", "今日", "오늘") : lang.t("\(upcoming.days)d", "\(upcoming.days) 天", "\(upcoming.days)日", "\(upcoming.days)일"))
                     .font(.title3.bold())
                     .foregroundStyle(.orange)
             } else {

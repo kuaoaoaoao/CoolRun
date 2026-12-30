@@ -19,12 +19,6 @@ enum IOSTheme {
     }
 }
 
-extension AppLanguage {
-    func t(_ en: String, _ zh: String, _ ja: String, _ ko: String) -> String {
-        LocalizedString.l(self, en: en, zh: zh, ja: ja, ko: ko)
-    }
-}
-
 extension View {
     func iosCard(_ scheme: ColorScheme) -> some View {
         self

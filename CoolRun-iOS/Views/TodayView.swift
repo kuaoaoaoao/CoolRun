@@ -92,8 +92,11 @@ struct TodayView: View {
                         .foregroundStyle(.secondary)
                 }
                 if let change = quote.changeAmount {
-                    let pct = quote.changeRatePercent ?? 0
-                    Text("\(change >= 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(2)))) (\(pct >= 0 ? "+" : "")\(pct.formatted(.number.precision(.fractionLength(2))))%)")
+                    let amountText = "\(change >= 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(2))))"
+                    let rateText = quote.changeRatePercent.map { pct in
+                        " (\(pct >= 0 ? "+" : "")\(pct.formatted(.number.precision(.fractionLength(2))))%)"
+                    } ?? ""
+                    Text(amountText + rateText)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(IOSTheme.marketColor(for: change))
                 }

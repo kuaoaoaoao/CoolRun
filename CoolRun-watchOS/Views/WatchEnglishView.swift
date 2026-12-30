@@ -20,16 +20,18 @@ struct WatchEnglishView: View {
     @ObservedObject private var progress = EnglishProgressStore.shared
     @State private var index = 0
     @State private var showTranslation = false
-    @State private var speaker = WatchTTSSpeaker.shared
     private var lang: AppLanguage { settings.language }
     private let items = EnglishSampleCatalog.items
 
-    private var item: EnglishLearningItem { items[index % items.count] }
-    private var itemProgress: EnglishItemProgress { progress.progress(for: item.id) }
+    private var currentItem: EnglishLearningItem? {
+        guard !items.isEmpty else { return nil }
+        return items[min(max(index, 0), items.count - 1)]
+    }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
+        ScrollView {
+            if let item = currentItem {
+                let itemProgress = progress.progress(for: item.id)
                 VStack(spacing: 8) {
                     Text("\(index + 1)/\(items.count)")
                         .font(.caption2)
@@ -59,7 +61,7 @@ struct WatchEnglishView: View {
                         }
                         .disabled(index == 0)
                         Button {
-                            speaker.speak(item.title)
+                            WatchTTSSpeaker.shared.speak(item.title)
                             progress.recordListened(item.id)
                         } label: {
                             Image(systemName: "speaker.wave.2.fill")
@@ -70,7 +72,7 @@ struct WatchEnglishView: View {
                         } label: {
                             Image(systemName: "chevron.right")
                         }
-                        .disabled(index == items.count - 1)
+                        .disabled(index >= items.count - 1)
                     }
                     HStack {
                         Button {
@@ -90,9 +92,14 @@ struct WatchEnglishView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle(lang.t("English", "英语", "英語", "영어"))
-            .onAppear { progress.recordShown(item.id) }
-            .onChange(of: index) { _, _ in progress.recordShown(item.id) }
+        }
+        .navigationTitle(lang.t("English", "英语", "英語", "영어"))
+        .onAppear {
+            if let item = currentItem { progress.recordShown(item.id) }
+        }
+        .onChange(of: index) { _, _ in
+            showTranslation = false
+            if let item = currentItem { progress.recordShown(item.id) }
         }
     }
 }

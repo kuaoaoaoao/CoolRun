@@ -73,8 +73,13 @@ struct CoolRunWatchComplicationView: View {
                     Text("Gold \(price, specifier: "%.2f")")
                         .font(.headline)
                     if let change = entry.snapshot?.goldChange {
-                        Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f") (\(entry.snapshot?.goldRate ?? 0, specifier: "%+.2f")%)")
-                            .font(.caption2)
+                        if let rate = entry.snapshot?.goldRate {
+                            Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f") (\(rate, specifier: "%+.2f")%)")
+                                .font(.caption2)
+                        } else {
+                            Text("\(change >= 0 ? "+" : "")\(change, specifier: "%.2f")")
+                                .font(.caption2)
+                        }
                     }
                 } else {
                     Text("CoolRun").font(.headline)
@@ -85,7 +90,11 @@ struct CoolRunWatchComplicationView: View {
             }
         case .accessoryInline:
             if let price = entry.snapshot?.goldPrice {
-                Text("Gold \(price, specifier: "%.2f") · \(entry.snapshot?.countdownDays ?? 0)d")
+                if let days = entry.snapshot?.countdownDays {
+                    Text("Gold \(price, specifier: "%.2f") · \(days)d")
+                } else {
+                    Text("Gold \(price, specifier: "%.2f")")
+                }
             } else {
                 Text("CoolRun")
             }

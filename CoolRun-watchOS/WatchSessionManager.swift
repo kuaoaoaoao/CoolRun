@@ -54,9 +54,19 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         do {
             let quote = try await GoldPriceService().fetchCNYPerGram()
             snapshot.goldQuote = quote
-            snapshot.goldRecords.append(GoldPriceRecord(price: quote.cnyPerGram, timestamp: quote.updatedAt, source: quote.source))
-            if snapshot.goldRecords.count > 200 {
-                snapshot.goldRecords.removeFirst(snapshot.goldRecords.count - 200)
+            let shouldSkipRecord: Bool
+            if let last = snapshot.goldRecords.last,
+               abs(last.price - quote.cnyPerGram) < 0.0001,
+               quote.updatedAt.timeIntervalSince(last.timestamp) < 30 {
+                shouldSkipRecord = true
+            } else {
+                shouldSkipRecord = false
+            }
+            if !shouldSkipRecord {
+                snapshot.goldRecords.append(GoldPriceRecord(price: quote.cnyPerGram, timestamp: quote.updatedAt, source: quote.source))
+                if snapshot.goldRecords.count > 200 {
+                    snapshot.goldRecords.removeFirst(snapshot.goldRecords.count - 200)
+                }
             }
             lastError = nil
             save()
@@ -69,9 +79,8 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let now = Date()
-        let title = String(trimmed.components(separatedBy: .newlines).first?.prefix(60) ?? "")
         let note = NoteRecord(
-            title: title,
+            title: NotesStore.resolvedTitle(title: "", body: trimmed),
             body: trimmed,
             groupID: nil,
             isPinned: false,
@@ -81,7 +90,9 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
         snapshot.notes.insert(note, at: 0)
         save()
         try? NotesStore.shared.mergeBackup(NotesArchive(notes: [note]))
-        guard WCSession.isSupported(), let data = try? encoder.encode(NotesArchive(notes: [note])) else { return }
+        guard WCSession.isSupported(),
+              WCSession.default.activationState == .activated,
+              let data = try? encoder.encode(NotesArchive(notes: [note])) else { return }
         WCSession.default.transferUserInfo(["note": data])
     }
 
@@ -124,7 +135,7 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
 
     private func applySnapshotData(_ data: Data) {
         guard let decoded = try? decoder.decode(WatchSnapshot.self, from: data) else { return }
-        snapshot = decoded
+        snapshot.mergeIncoming(decoded)
         lastError = nil
         save()
         if let progress = decoded.englishProgress {
@@ -145,20 +156,11 @@ final class WatchSessionManager: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     private func updateWidgetSnapshot() {
-        let next = snapshot.countdowns.compactMap { event -> (CountdownEvent, Int)? in
-            guard let days = event.daysRemaining() else { return nil }
-            return (event, days)
-        }.sorted { $0.1 < $1.1 }.first
-        let english = EnglishProgressStore.shared.summary(dailyTarget: 10)
-        let widget = WidgetSnapshot(
-            goldPrice: snapshot.goldQuote?.cnyPerGram ?? snapshot.goldRecords.last?.price,
-            goldChange: snapshot.goldQuote?.changeAmount,
-            goldRate: snapshot.goldQuote?.changeRatePercent,
-            goldUpdatedAt: snapshot.goldQuote?.updatedAt ?? snapshot.goldRecords.last?.timestamp,
-            countdownName: next?.0.name,
-            countdownDays: next?.1,
-            englishLearned: english.learnedCount,
-            englishTarget: english.dailyTarget,
+        let widget = WidgetSnapshot.make(
+            goldQuote: snapshot.goldQuote,
+            lastRecord: snapshot.goldRecords.last,
+            nextCountdown: CountdownEvent.upcoming(from: snapshot.countdowns).first,
+            english: EnglishProgressStore.shared.summary(dailyTarget: 10),
             notesCount: snapshot.notes.count
         )
         WidgetSharedStore.save(widget)

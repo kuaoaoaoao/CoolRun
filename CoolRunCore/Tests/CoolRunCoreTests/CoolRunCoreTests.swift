@@ -337,4 +337,66 @@ final class CoolRunCoreTests: XCTestCase {
         let overlap = try XCTUnwrap(calendar.date(from: DateComponents(year: 2020, month: 10, day: 1, hour: 12)))
         XCTAssertEqual(LunarCalendar.convertSolarToLunar(date: overlap).festival, "中秋节/国庆节")
     }
+
+    // MARK: - watchOS / Widget 同步合并
+
+    func testWatchSnapshotMergePreservesUnsyncedNoteAndFresherQuote() {
+        let t0 = Date(timeIntervalSince1970: 1_000)
+        let t1 = Date(timeIntervalSince1970: 2_000)
+        let t2 = Date(timeIntervalSince1970: 3_000)
+
+        let sharedID = UUID()
+        let unsyncedID = UUID()
+        let staleLocalID = UUID()
+
+        var local = WatchSnapshot(
+            generatedAt: t1,
+            goldQuote: GoldPriceQuote(cnyPerGram: 620, updatedAt: t2, source: "Watch"),
+            goldRecords: [GoldPriceRecord(price: 620, timestamp: t2, source: "Watch")],
+            notes: [
+                NoteRecord(id: sharedID, title: "Old", body: "Old body", groupID: nil, isPinned: false, createdAt: t0, updatedAt: t0),
+                NoteRecord(id: unsyncedID, title: "Quick", body: "From watch", groupID: nil, isPinned: false, createdAt: t2, updatedAt: t2),
+                NoteRecord(id: staleLocalID, title: "Deleted", body: "On phone", groupID: nil, isPinned: false, createdAt: t0, updatedAt: t0),
+            ]
+        )
+
+        let incoming = WatchSnapshot(
+            generatedAt: t1,
+            goldQuote: GoldPriceQuote(cnyPerGram: 615, updatedAt: t0, source: "Phone"),
+            goldRecords: [GoldPriceRecord(price: 615, timestamp: t0, source: "Phone")],
+            notes: [
+                NoteRecord(id: sharedID, title: "New", body: "New body", groupID: nil, isPinned: true, createdAt: t0, updatedAt: t1),
+            ]
+        )
+
+        local.mergeIncoming(incoming)
+        XCTAssertEqual(local.goldQuote?.cnyPerGram, 620)
+        XCTAssertEqual(local.goldRecords.map(\.price), [615, 620])
+        XCTAssertEqual(local.notes.map(\.id), [sharedID, unsyncedID])
+        XCTAssertEqual(local.notes.first?.title, "New")
+    }
+
+    func testCountdownUpcomingAndWidgetSnapshotMake() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12)))
+        let later = CountdownEvent(name: "Later", isLunar: false, month: 6, day: 10, repeatsAnnually: false, targetYear: 2026)
+        let sooner = CountdownEvent(name: "Sooner", isLunar: false, month: 6, day: 3, repeatsAnnually: false, targetYear: 2026)
+
+        let upcoming = CountdownEvent.upcoming(from: [later, sooner], now: now)
+        XCTAssertEqual(upcoming.map(\.event.name), ["Sooner", "Later"])
+        XCTAssertEqual(upcoming.map(\.days), [2, 9])
+
+        let widget = WidgetSnapshot.make(
+            goldQuote: GoldPriceQuote(cnyPerGram: 612.5, updatedAt: now, changeAmount: 1.5, changeRatePercent: nil, source: "Test"),
+            lastRecord: nil,
+            nextCountdown: nil,
+            english: EnglishDailySummary(learnedCount: 3, dailyTarget: 10, masteredCount: 5, streak: 2),
+            notesCount: 7,
+            updatedAt: now
+        )
+        XCTAssertEqual(widget.goldPrice, 612.5)
+        XCTAssertNil(widget.goldRate)
+        XCTAssertNil(widget.countdownDays)
+        XCTAssertEqual(widget.notesCount, 7)
+    }
 }

@@ -36,6 +36,28 @@ public struct WidgetSnapshot: Codable, Sendable {
         self.notesCount = notesCount
         self.updatedAt = updatedAt
     }
+
+    public static func make(
+        goldQuote: GoldPriceQuote?,
+        lastRecord: GoldPriceRecord?,
+        nextCountdown: (event: CountdownEvent, date: Date, days: Int)?,
+        english: EnglishDailySummary,
+        notesCount: Int,
+        updatedAt: Date = Date()
+    ) -> WidgetSnapshot {
+        WidgetSnapshot(
+            goldPrice: goldQuote?.cnyPerGram ?? lastRecord?.price,
+            goldChange: goldQuote?.changeAmount,
+            goldRate: goldQuote?.changeRatePercent,
+            goldUpdatedAt: goldQuote?.updatedAt ?? lastRecord?.timestamp,
+            countdownName: nextCountdown?.event.name,
+            countdownDays: nextCountdown?.days,
+            englishLearned: english.learnedCount,
+            englishTarget: english.dailyTarget,
+            notesCount: notesCount,
+            updatedAt: updatedAt
+        )
+    }
 }
 
 /// App Group 共享存储。Widget 扩展与主 App 都通过它读写最新快照。

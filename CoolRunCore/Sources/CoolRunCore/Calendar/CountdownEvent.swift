@@ -101,4 +101,19 @@ public struct CountdownEvent: Identifiable, Codable, Equatable, Sendable {
         }
         return repeatsAnnually || components.year == targetYear
     }
+
+    /// 过滤出可计算的倒数日并按剩余天数升序排列。
+    public static func upcoming(
+        from events: [CountdownEvent],
+        now: Date = Date()
+    ) -> [(event: CountdownEvent, date: Date, days: Int)] {
+        let calendar = Calendar.current
+        let todayStart = calendar.startOfDay(for: now)
+        return events.compactMap { event in
+            guard let next = event.nextOccurrence(after: now) else { return nil }
+            let days = calendar.dateComponents([.day], from: todayStart, to: calendar.startOfDay(for: next)).day
+            guard let days else { return nil }
+            return (event, next, days)
+        }.sorted { $0.days < $1.days }
+    }
 }

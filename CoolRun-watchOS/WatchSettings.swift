@@ -22,8 +22,11 @@ final class WatchSettings: ObservableObject {
     }
 }
 
-extension AppLanguage {
-    func t(_ en: String, _ zh: String, _ ja: String, _ ko: String) -> String {
-        LocalizedString.l(self, en: en, zh: zh, ja: ja, ko: ko)
-    }
+func watchGoldChangeText(for quote: GoldPriceQuote) -> String? {
+    guard let change = quote.changeAmount else { return nil }
+    let sign = change >= 0 ? "+" : ""
+    let amount = "\(sign)\(change.formatted(.number.precision(.fractionLength(2))))"
+    guard let rate = quote.changeRatePercent else { return amount }
+    let rateSign = rate >= 0 ? "+" : ""
+    return "\(amount) (\(rateSign)\(rate.formatted(.number.precision(.fractionLength(2))))%)"
 }
