@@ -18,6 +18,7 @@ docs/images/.DS_Store
 .trae/
 .workbuddy/
 .workbuddy-ai/
+.zcode/
 
 # 测试覆盖率产物（xcodebuild test 会在仓库根目录留下空文件）
 *.profraw
