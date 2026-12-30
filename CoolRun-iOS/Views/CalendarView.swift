@@ -8,44 +8,49 @@ struct CalendarView: View {
     @State private var selectedDate = Date()
     @State private var showsAddCountdown = false
     @State private var showsAddBirthday = false
+    @State private var holidayRevision = 0
     @Environment(\.colorScheme) private var colorScheme
 
     private var lang: AppLanguage { settings.language }
     private var calendar: Calendar { Calendar(identifier: .gregorian) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    calendarCard
-                    selectedDayCard
-                    countdownSection
-                    birthdaySection
-                }
-                .padding()
+        ScrollView {
+            VStack(spacing: 12) {
+                calendarCard
+                selectedDayCard
+                countdownSection
+                birthdaySection
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(lang.t("Calendar", "日历", "カレンダー", "캘린더"))
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showsAddCountdown = true } label: {
-                        Image(systemName: "timer")
-                    }
-                    Button { showsAddBirthday = true } label: {
-                        Image(systemName: "gift")
-                    }
+            .padding()
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(lang.t("Calendar", "日历", "カレンダー", "캘린더"))
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { showsAddCountdown = true } label: {
+                    Image(systemName: "timer")
+                }
+                Button { showsAddBirthday = true } label: {
+                    Image(systemName: "gift")
                 }
             }
-            .sheet(isPresented: $showsAddCountdown) {
-                AddCountdownSheet(lang: lang) { event in
-                    store.addCountdown(event)
-                }
+        }
+        .sheet(isPresented: $showsAddCountdown) {
+            AddCountdownSheet(lang: lang) { event in
+                store.addCountdown(event)
             }
-            .sheet(isPresented: $showsAddBirthday) {
-                AddBirthdaySheet(lang: lang) { birthday in
-                    store.addBirthday(birthday)
-                }
+        }
+        .sheet(isPresented: $showsAddBirthday) {
+            AddBirthdaySheet(lang: lang) { birthday in
+                store.addBirthday(birthday)
             }
+        }
+        .onAppear {
+            HolidayService.shared.refreshIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: HolidayService.dataDidUpdateNotification)) { _ in
+            holidayRevision &+= 1
         }
     }
 
@@ -111,11 +116,17 @@ struct CalendarView: View {
     }
 
     private func dayCell(_ date: Date) -> some View {
+        _ = holidayRevision
         let isToday = calendar.isDateInToday(date)
         let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
         let lunar = LunarCalendar.convertSolarToLunar(date: date)
+        let holidayInfo = HolidayService.shared.getHolidayInfo(for: date)
         let hasEvent = store.countdowns.contains { $0.occurs(on: date) }
             || store.birthdays.contains { $0.isBirthday(on: date) }
+        let subtitle: String = lunar.festival
+            ?? lunar.solarTerm
+            ?? (lunar.day == 1 ? lunar.monthChinese : lunar.dayChinese)
+        let isSpecialDay = lunar.festival != nil || lunar.solarTerm != nil
         return Button {
             selectedDate = date
         } label: {
@@ -123,10 +134,15 @@ struct CalendarView: View {
                 Text("\(calendar.component(.day, from: date))")
                     .font(.subheadline.weight(isToday ? .bold : .regular))
                     .foregroundStyle(isSelected ? Color.white : (isToday ? IOSTheme.accent : .primary))
-                Text(lunar.day == 1 ? lunar.monthChinese : lunar.dayChinese)
-                    .font(.system(size: 9))
+                Text(subtitle)
+                    .font(.system(size: 9, weight: isSpecialDay ? .medium : .regular))
                     .lineLimit(1)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.85) : .secondary)
+                    .minimumScaleFactor(0.75)
+                    .foregroundStyle(
+                        isSelected
+                            ? Color.white.opacity(0.9)
+                            : (lunar.festival != nil ? Color.red : (lunar.solarTerm != nil ? IOSTheme.accent : .secondary))
+                    )
                 Circle()
                     .fill(hasEvent ? (isSelected ? Color.white : IOSTheme.accent) : .clear)
                     .frame(width: 4, height: 4)
@@ -134,17 +150,47 @@ struct CalendarView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .background(isSelected ? IOSTheme.accent : (isToday ? IOSTheme.accent.opacity(0.12) : .clear), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(alignment: .topTrailing) {
+                if let holidayInfo {
+                    Text(holidayInfo.type == .holiday
+                         ? lang.t("Off", "休", "休", "휴")
+                         : lang.t("Work", "班", "勤", "근"))
+                        .font(.system(size: 7.5, weight: .bold))
+                        .foregroundStyle(
+                            isSelected
+                                ? Color.white
+                                : (holidayInfo.type == .holiday ? Color.green : Color.orange)
+                        )
+                        .padding(.top, 2)
+                        .padding(.trailing, 3)
+                }
+            }
         }
         .buttonStyle(.plain)
     }
 
     private var selectedDayCard: some View {
+        _ = holidayRevision
         let lunar = LunarCalendar.convertSolarToLunar(date: selectedDate)
+        let holidayInfo = HolidayService.shared.getHolidayInfo(for: selectedDate)
         let countdowns = store.countdowns.filter { $0.occurs(on: selectedDate) }
         let birthdays = store.birthdays.filter { $0.isBirthday(on: selectedDate) }
         return VStack(alignment: .leading, spacing: 6) {
-            Text(selectedDate.formatted(.dateTime.month().day().weekday(.wide).locale(lang.locale)))
-                .font(.headline)
+            HStack(spacing: 6) {
+                Text(selectedDate.formatted(.dateTime.month().day().weekday(.wide).locale(lang.locale)))
+                    .font(.headline)
+                if let holidayInfo {
+                    Text(holidayInfo.name)
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .foregroundStyle(holidayInfo.type == .holiday ? Color.green : Color.orange)
+                        .background(
+                            (holidayInfo.type == .holiday ? Color.green : Color.orange).opacity(0.14),
+                            in: Capsule()
+                        )
+                }
+            }
             Text("\(lunar.yearChinese)\(lunar.zodiac)年 · \(lunar.monthChinese)\(lunar.dayChinese)\(lunar.solarTerm.map { " · \($0)" } ?? "")\(lunar.festival.map { " · \($0)" } ?? "")")
                 .font(.caption)
                 .foregroundStyle(.secondary)

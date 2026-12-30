@@ -65,17 +65,6 @@ public enum LunarCalendar {
         "寒露", "霜降", "立冬", "小雪", "大雪", "冬至"
     ]
 
-    // 节气日期表 (2024-2030年，每月两个节气的近似日期)
-    private static let solarTermDates: [Int: [Int]] = [
-        2024: [6,20, 4,19, 5,20, 4,19, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2025: [5,20, 3,18, 5,20, 4,20, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2026: [5,20, 4,19, 5,20, 5,21, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2027: [5,20, 4,19, 5,20, 5,21, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2028: [6,20, 4,19, 5,20, 4,19, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2029: [5,20, 3,18, 5,20, 4,20, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21],
-        2030: [5,20, 4,19, 5,20, 5,21, 5,21, 5,21, 7,22, 7,22, 7,22, 5,20, 7,21, 6,21]
-    ]
-
     // MARK: - 公历转农历
 
     public static func convertSolarToLunar(date: Date) -> LunarDate {
@@ -110,8 +99,27 @@ public enum LunarCalendar {
         // 节气
         let solarTerm = getSolarTerm(year: year, month: month, day: day)
 
+        // 判断明天是否为农历正月初一（动态判断除夕，兼容腊月二十九小月与腊月三十大月）
+        let isLunarNewYearsEve: Bool
+        if !isLeapMonth, lunarMonth == 12,
+           let tomorrow = calendar.date(byAdding: .day, value: 1, to: date) {
+            let nextComponents = lunarCalendar.dateComponents([.month, .day, .isLeapMonth], from: tomorrow)
+            isLunarNewYearsEve = nextComponents.month == 1
+                && nextComponents.day == 1
+                && !(nextComponents.isLeapMonth ?? false)
+        } else {
+            isLunarNewYearsEve = false
+        }
+
         // 节日
-        let festival = getFestival(month: month, day: day, lunarMonth: lunarMonth, lunarDay: lunarDay, isLeapMonth: isLeapMonth)
+        let festival = getFestival(
+            month: month,
+            day: day,
+            lunarMonth: lunarMonth,
+            lunarDay: lunarDay,
+            isLeapMonth: isLeapMonth,
+            isLunarNewYearsEve: isLunarNewYearsEve
+        )
 
         return LunarDate(
             year: lunarYear,
@@ -127,29 +135,103 @@ public enum LunarCalendar {
         )
     }
 
-    // MARK: - 获取节气
+    // MARK: - 获取节气（纯天文算法，覆盖任意公历年份，北京时间东八区）
 
+    /// 按 Jean Meeus 太阳视黄经算法动态计算某年某月的两个节气日期，无需手写年表。
     private static func getSolarTerm(year: Int, month: Int, day: Int) -> String? {
-        guard let dates = solarTermDates[year] else { return nil }
+        guard (1900...2100).contains(year), (1...12).contains(month) else { return nil }
+        let firstIndex = (month - 1) * 2
+        let secondIndex = firstIndex + 1
 
-        let termIndex = (month - 1) * 2
-        guard termIndex < dates.count - 1 else { return nil }
+        if day == solarTermDay(year: year, termIndex: firstIndex) {
+            return solarTerms[firstIndex]
+        } else if day == solarTermDay(year: year, termIndex: secondIndex) {
+            return solarTerms[secondIndex]
+        }
+        return nil
+    }
 
-        let firstTermDay = dates[termIndex]
-        let secondTermDay = dates[termIndex + 1]
+    /// 求解指定年份第 `termIndex`（0=小寒 … 23=冬至）节气在东八区（UTC+8）的公历日。
+    public static func solarTermDay(year: Int, termIndex: Int) -> Int {
+        let month = termIndex / 2 + 1
+        let approxDay = termIndex.isMultiple(of: 2) ? 6.0 : 21.0
+        let targetLongitude = Double((285 + termIndex * 15) % 360)
 
-        if day == firstTermDay {
-            return solarTerms[termIndex]
-        } else if day == secondTermDay {
-            return solarTerms[termIndex + 1]
+        var jde = gregorianToJulianDay(year: year, month: month, day: approxDay)
+        for _ in 0..<5 {
+            let lambda = apparentSolarLongitude(jde: jde)
+            var diff = targetLongitude - lambda
+            while diff > 180 { diff -= 360 }
+            while diff < -180 { diff += 360 }
+            jde += diff / 0.98564736
         }
 
-        return nil
+        // 力学时（TT）转世界时（UT，当代 ΔT ≈ 69s）再加 +8h 得北京时间
+        let jdBeijing = jde - (69.0 / 86_400.0) + (8.0 / 24.0)
+        return julianDayToGregorianDay(jdBeijing)
+    }
+
+    private static func apparentSolarLongitude(jde: Double) -> Double {
+        let t = (jde - 2_451_545.0) / 36_525.0
+        let t2 = t * t
+        // 太阳几何平黄经 L0（度）
+        let l0 = 280.46646 + 36_000.76983 * t + 0.0003032 * t2
+        // 太阳平近点角 M（度）
+        let mDeg = 357.52911 + 35_999.05029 * t - 0.0001537 * t2
+        let mRad = mDeg * .pi / 180.0
+        // 太阳中心差 C（度）
+        let c = (1.914602 - 0.004817 * t - 0.000014 * t2) * sin(mRad)
+            + (0.019993 - 0.000101 * t) * sin(2 * mRad)
+            + 0.000289 * sin(3 * mRad)
+        // 章动与光行差修正
+        let omegaRad = (125.04 - 1934.136 * t) * .pi / 180.0
+        let apparent = l0 + c - 0.00569 - 0.00478 * sin(omegaRad)
+        let normalized = apparent.truncatingRemainder(dividingBy: 360.0)
+        return normalized >= 0 ? normalized : normalized + 360.0
+    }
+
+    private static func gregorianToJulianDay(year: Int, month: Int, day: Double) -> Double {
+        var y = year
+        var m = month
+        if m <= 2 {
+            y -= 1
+            m += 12
+        }
+        let a = y / 100
+        let b = 2 - a + a / 4
+        return floor(365.25 * Double(y + 4716))
+            + floor(30.6001 * Double(m + 1))
+            + day + Double(b) - 1524.5
+    }
+
+    private static func julianDayToGregorianDay(_ jd: Double) -> Int {
+        let z = floor(jd + 0.5)
+        let f = (jd + 0.5) - z
+        let a: Double
+        if z < 2_299_161 {
+            a = z
+        } else {
+            let alpha = floor((z - 1_867_216.25) / 36_524.25)
+            a = z + 1 + alpha - floor(alpha / 4)
+        }
+        let b = a + 1524
+        let c = floor((b - 122.1) / 365.25)
+        let d = floor(365.25 * c)
+        let e = floor((b - d) / 30.6001)
+        let day = b - d - floor(30.6001 * e) + f
+        return Int(floor(day))
     }
 
     // MARK: - 获取节日
 
-    private static func getFestival(month: Int, day: Int, lunarMonth: Int, lunarDay: Int, isLeapMonth: Bool) -> String? {
+    private static func getFestival(
+        month: Int,
+        day: Int,
+        lunarMonth: Int,
+        lunarDay: Int,
+        isLeapMonth: Bool,
+        isLunarNewYearsEve: Bool
+    ) -> String? {
         // 公历节日
         let solarFestivals: [String: String] = [
             "1-1": "元旦",
@@ -167,31 +249,39 @@ public enum LunarCalendar {
             "12-25": "圣诞节"
         ]
 
-        let solarKey = "\(month)-\(day)"
-        if let festival = solarFestivals[solarKey] {
-            return festival
-        }
+        let solarFestival = solarFestivals["\(month)-\(day)"]
 
         // 农历节日（非闰月）
+        var lunarFestival: String?
         if !isLeapMonth {
-            let lunarFestivals: [String: String] = [
-                "1-1": "春节",
-                "1-15": "元宵节",
-                "2-2": "龙抬头",
-                "5-5": "端午节",
-                "7-7": "七夕",
-                "7-15": "中元节",
-                "8-15": "中秋节",
-                "9-9": "重阳节",
-                "12-8": "腊八节",
-                "12-30": "除夕"
-            ]
-
-            let lunarKey = "\(lunarMonth)-\(lunarDay)"
-            return lunarFestivals[lunarKey]
+            if isLunarNewYearsEve {
+                lunarFestival = "除夕"
+            } else {
+                let lunarFestivals: [String: String] = [
+                    "1-1": "春节",
+                    "1-15": "元宵节",
+                    "2-2": "龙抬头",
+                    "5-5": "端午节",
+                    "7-7": "七夕",
+                    "7-15": "中元节",
+                    "8-15": "中秋节",
+                    "9-9": "重阳节",
+                    "12-8": "腊八节"
+                ]
+                lunarFestival = lunarFestivals["\(lunarMonth)-\(lunarDay)"]
+            }
         }
 
-        return nil
+        switch (lunarFestival, solarFestival) {
+        case let (lunar?, solar?):
+            return "\(lunar)/\(solar)"
+        case let (lunar?, nil):
+            return lunar
+        case let (nil, solar?):
+            return solar
+        case (nil, nil):
+            return nil
+        }
     }
 
     // MARK: - 农历转公历

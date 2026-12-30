@@ -289,4 +289,52 @@ final class CoolRunCoreTests: XCTestCase {
         XCTAssertEqual(first, second)
         XCTAssertEqual(first.direction, .up)
     }
+
+    func testLunarNewYearsEveHandles29DayTwelfthMonth() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        // 2025-2029 连续五年腊月只有 29 天，除夕均在腊月二十九
+        let expectedEves: [(Int, Int, Int)] = [
+            (2025, 1, 28),
+            (2026, 2, 16),
+            (2027, 2, 5),
+            (2028, 1, 25),
+            (2029, 2, 12),
+        ]
+        for (year, month, day) in expectedEves {
+            let date = try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)))
+            let lunar = LunarCalendar.convertSolarToLunar(date: date)
+            XCTAssertEqual(lunar.festival, "除夕", "\(year)-\(month)-\(day) 应识别为除夕")
+        }
+    }
+
+    func testSolarTermDates2026And2027AndFestivalOverlap() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let checks: [(Int, Int, Int, String)] = [
+            (2024, 10, 8, "寒露"),
+            (2024, 12, 21, "冬至"),
+            (2025, 2, 3, "立春"),
+            (2025, 10, 8, "寒露"),
+            (2026, 2, 18, "雨水"),
+            (2026, 4, 5, "清明"),
+            (2026, 10, 8, "寒露"),
+            (2026, 10, 23, "霜降"),
+            (2026, 12, 7, "大雪"),
+            (2026, 12, 22, "冬至"),
+            (2027, 3, 6, "惊蛰"),
+            (2027, 3, 21, "春分"),
+            (2027, 8, 8, "立秋"),
+            (2027, 10, 8, "寒露"),
+            (2027, 12, 22, "冬至"),
+            (2035, 12, 22, "冬至"),
+        ]
+        for (year, month, day, expected) in checks {
+            let date = try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)))
+            let lunar = LunarCalendar.convertSolarToLunar(date: date)
+            XCTAssertEqual(lunar.solarTerm, expected, "\(year)-\(month)-\(day) 节气应为 \(expected)")
+        }
+
+        // 2020-10-01 中秋节与国庆节撞期，两者都应保留
+        let overlap = try XCTUnwrap(calendar.date(from: DateComponents(year: 2020, month: 10, day: 1, hour: 12)))
+        XCTAssertEqual(LunarCalendar.convertSolarToLunar(date: overlap).festival, "中秋节/国庆节")
+    }
 }

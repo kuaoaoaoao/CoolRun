@@ -30,6 +30,7 @@ CoolRun 以本地处理为默认原则。系统指标、诊断摘要、生日、
 | 网络诊断 | `1.1.1.1`、`www.apple.com`、`captive.apple.com` | 用户主动运行诊断时检查外网、DNS 和 HTTPS 连通性 |
 | Claude 环境体检 | Cloudflare、ipwho.is、proxycheck.io、bash.ws、Google STUN、claude.ai、api.anthropic.com | 检测出口、DNS、STUN 与官方域名响应。第三方可见网络来源，bash.ws 可见 DNS 解析器。匹配 CC Switch 时面板还会请求本机回环健康接口。单项复检 DNS 或 STUN 会同时核对出口和 IP 信誉。 |
 | 更新检查 | `api.github.com` | 读取 CoolRun 最新 Release |
+| 法定节假日 | `fastly.jsdelivr.net`、`raw.githubusercontent.com` | 按年同步开源法定节假日与调休静态 JSON（离线自动使用内置兜底表） |
 | 可选匿名统计 | 配置的 PostHog 主机 | 仅在用户主动开启且构建者配置令牌后发送允许列表中的产品事件 |
 
 第三方服务会按各自的隐私政策处理网络元数据。CoolRun 无法控制第三方接口的可用性或日志保留策略。

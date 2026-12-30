@@ -16,6 +16,7 @@ struct CalendarView: View {
     @State private var selectedDateBirthdays: [Birthday] = []
     @State private var showYearMonthPicker = false
     @State private var countdownRevision = 0
+    @State private var holidayRevision = 0
     @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var router = AppNavigationRouter.shared
@@ -79,6 +80,12 @@ struct CalendarView: View {
             currentMonth = Date()
             showAddCountdown = true
             router.consumeQuickAction(request.id)
+        }
+        .onAppear {
+            holidayService.refreshIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: HolidayService.dataDidUpdateNotification)) { _ in
+            holidayRevision &+= 1
         }
     }
 
@@ -163,6 +170,7 @@ struct CalendarView: View {
 
     private var calendarGridView: some View {
         _ = countdownRevision
+        _ = holidayRevision
         let days = generateDaysForMonth()
 
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
@@ -212,6 +220,7 @@ struct CalendarView: View {
                             .font(.system(size: 8, weight: .medium))
                             .foregroundStyle(lunarTextColor(lunarDate: lunarDate, isToday: isToday, isSelected: isSelected, isCurrentMonth: dayInfo.isCurrentMonth))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.65)
 
                         if hasBirthday {
                             Text(birthdayDisplayText(birthdays: birthdays))
@@ -313,6 +322,7 @@ struct CalendarView: View {
     // MARK: - 选中日期详情
 
     private var selectedDateDetailView: some View {
+        _ = holidayRevision
         let lunarDate = LunarCalendar.convertSolarToLunar(date: selectedDate)
         let birthdays = BirthdayManager.shared.getBirthdays(for: selectedDate)
         let countdowns = CountdownManager.shared.events(on: selectedDate)

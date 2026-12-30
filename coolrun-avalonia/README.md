@@ -1,9 +1,9 @@
-# CoolRun for Windows (C# / Avalonia)
+# CoolRun for Windows / Linux (C# / Avalonia)
 
-CoolRun 的 Windows 版：托盘常驻的小面板，把系统监控、金价、备忘录、剪贴板、今日概览收在一处。
-技术栈 **Avalonia 11 + .NET 10**，可在 macOS 上开发调试并直接交叉编译出 Windows 可执行文件。
+CoolRun 的跨平台桌面版：托盘常驻的小面板，把今日概览、系统监控、金价分析、日历倒数日、英语学习、备忘录、剪贴板、Mac/本机诊断与 AI 助手 9 个模块收在一处。
+技术栈 **Avalonia 11 + .NET 10**，可在 macOS 上开发调试并直接交叉编译出 Windows / Linux 可执行文件。
 
-对应 macOS 版（`../CoolRun/`，SwiftUI）的五个模块，行为对齐那边的实现。
+对应 macOS 版（`../CoolRun/`，SwiftUI）的全部九个核心模块，数据结构与规则通过 `ContractTests` 保持对齐。
 
 ## 功能
 

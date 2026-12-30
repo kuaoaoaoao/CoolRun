@@ -11,10 +11,6 @@ struct RootView: View {
                 .tabItem { Label(settings.language.t("Today", "今日", "今日", "오늘"), systemImage: "sun.max") }
             GoldView()
                 .tabItem { Label(settings.language.t("Gold", "金价", "金価格", "금 시세"), systemImage: "chart.line.uptrend.xyaxis") }
-            CalendarView()
-                .tabItem { Label(settings.language.t("Calendar", "日历", "カレンダー", "캘린더"), systemImage: "calendar") }
-            EnglishView()
-                .tabItem { Label(settings.language.t("English", "英语", "英語", "영어"), systemImage: "character.book.closed") }
             NotesView()
                 .tabItem { Label(settings.language.t("Notes", "备忘录", "メモ", "메모"), systemImage: "note.text") }
             AssistantView()

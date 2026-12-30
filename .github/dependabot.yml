@@ -6,12 +6,7 @@ updates:
     schedule:
       interval: weekly
 
-  - package-ecosystem: npm
-    directory: /coolrun-windows
-    schedule:
-      interval: monthly
-
-  - package-ecosystem: cargo
-    directory: /coolrun-windows/src-tauri
+  - package-ecosystem: nuget
+    directory: /coolrun-avalonia
     schedule:
       interval: monthly

@@ -12,7 +12,12 @@ let package = Package(
         .library(name: "CoolRunCore", targets: ["CoolRunCore"]),
     ],
     targets: [
-        .target(name: "CoolRunCore"),
+        .target(
+            name: "CoolRunCore",
+            resources: [
+                .process("Resources"),
+            ]
+        ),
         .testTarget(
             name: "CoolRunCoreTests",
             dependencies: ["CoolRunCore"]

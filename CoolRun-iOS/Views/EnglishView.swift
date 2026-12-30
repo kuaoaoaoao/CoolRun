@@ -20,44 +20,79 @@ struct EnglishView: View {
     @EnvironmentObject private var settings: IOSSettings
     @ObservedObject private var progress = EnglishProgressStore.shared
     @State private var speaker = IOSTTSSpeaker.shared
+    @State private var selectedStage: EnglishStage? = nil
     @State private var index = 0
     @State private var showTranslation = true
     @Environment(\.colorScheme) private var colorScheme
 
-    private let items = EnglishSampleCatalog.items
+    private var items: [EnglishLearningItem] {
+        EnglishSampleCatalog.items(for: selectedStage)
+    }
 
     private var lang: AppLanguage { settings.language }
-    private var item: EnglishLearningItem { items[index % items.count] }
+    private var item: EnglishLearningItem { items[min(index, max(items.count - 1, 0))] }
     private var itemProgress: EnglishItemProgress { progress.progress(for: item.id) }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 12) {
-                    progressHeader
-                    wordCard
-                    controlsCard
-                    itemListCard
+        ScrollView {
+            VStack(spacing: 12) {
+                progressHeader
+                stagePicker
+                wordCard
+                controlsCard
+                itemListCard
+            }
+            .padding()
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle(lang.t("English", "英语学习", "英語学習", "영어 학습"))
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Toggle(isOn: $showTranslation) {
+                    Image(systemName: showTranslation ? "eye" : "eye.slash")
                 }
-                .padding()
-            }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle(lang.t("English", "英语学习", "英語学習", "영어 학습"))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Toggle(isOn: $showTranslation) {
-                        Image(systemName: showTranslation ? "eye" : "eye.slash")
-                    }
-                    .toggleStyle(.button)
-                }
-            }
-            .onChange(of: index) { _, _ in
-                progress.recordShown(item.id)
-            }
-            .onAppear {
-                progress.recordShown(item.id)
+                .toggleStyle(.button)
             }
         }
+        .onChange(of: selectedStage) { _, _ in
+            index = 0
+        }
+        .onChange(of: index) { _, _ in
+            progress.recordShown(item.id)
+        }
+        .onAppear {
+            progress.recordShown(item.id)
+        }
+    }
+
+    private var stagePicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                stageChip(nil, title: lang.t("All", "全部", "すべて", "전체"))
+                ForEach(EnglishSampleCatalog.availableStages) { stage in
+                    stageChip(stage, title: stage.shortTitle)
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+    }
+
+    private func stageChip(_ stage: EnglishStage?, title: String) -> some View {
+        let isSelected = selectedStage == stage
+        return Button {
+            selectedStage = stage
+        } label: {
+            Text(title)
+                .font(.caption.weight(isSelected ? .semibold : .regular))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .foregroundStyle(isSelected ? .white : .primary)
+                .background(
+                    isSelected ? IOSTheme.accent : Color(.secondarySystemGroupedBackground),
+                    in: Capsule()
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     private var progressHeader: some View {
@@ -196,10 +231,16 @@ struct EnglishView: View {
     }
 
     private var itemListCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(lang.t("Word list", "单词列表", "単語リスト", "단어 목록"))
-                .font(.headline)
-            ForEach(Array(items.enumerated()), id: \.element.id) { offset, entry in
+        LazyVStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(lang.t("Word list", "单词列表", "単語リスト", "단어 목록"))
+                    .font(.headline)
+                Spacer()
+                Text("\(items.count)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(Array(items.prefix(80).enumerated()), id: \.element.id) { offset, entry in
                 Button {
                     index = offset
                 } label: {
@@ -225,7 +266,7 @@ struct EnglishView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                if offset < items.count - 1 { Divider() }
+                if offset < min(items.count, 80) - 1 { Divider() }
             }
         }
         .iosCard(colorScheme)

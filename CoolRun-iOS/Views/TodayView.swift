@@ -6,6 +6,7 @@ struct TodayView: View {
     @State private var gold = IOSGoldStore.shared
     @State private var calendar = IOSCalendarStore.shared
     @State private var notes = NotesStore.shared
+    @State private var clipboard = IOSClipboardStore.shared
     @ObservedObject private var english = EnglishProgressStore.shared
     @Environment(\.colorScheme) private var colorScheme
 
@@ -17,8 +18,18 @@ struct TodayView: View {
                 VStack(spacing: 12) {
                     header
                     goldCard
-                    countdownCard
-                    englishCard
+                    NavigationLink {
+                        CalendarView()
+                    } label: {
+                        countdownCard
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink {
+                        EnglishView()
+                    } label: {
+                        englishCard
+                    }
+                    .buttonStyle(.plain)
                     notesCard
                     NavigationLink {
                         IOSClipboardView()
@@ -27,6 +38,11 @@ struct TodayView: View {
                             Label(lang.t("Clipboard", "剪切板", "クリップボード", "클립보드"), systemImage: "doc.on.clipboard")
                                 .font(.headline)
                             Spacer()
+                            if !clipboard.entries.isEmpty {
+                                Text("\(clipboard.entries.count)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                             Image(systemName: "chevron.right")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -105,8 +121,14 @@ struct TodayView: View {
         let upcoming = calendar.upcomingCountdowns()
         let birthdays = calendar.todayBirthdays()
         return VStack(alignment: .leading, spacing: 8) {
-            Label(lang.t("Calendar", "日历", "カレンダー", "캘린더"), systemImage: "calendar")
-                .font(.headline)
+            HStack {
+                Label(lang.t("Calendar", "日历", "カレンダー", "캘린더"), systemImage: "calendar")
+                    .font(.headline)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if let next = upcoming.first {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -139,8 +161,14 @@ struct TodayView: View {
     private var englishCard: some View {
         let summary = english.summary(dailyTarget: 10)
         return VStack(alignment: .leading, spacing: 8) {
-            Label(lang.t("English", "英语学习", "英語学習", "영어 학습"), systemImage: "character.book.closed")
-                .font(.headline)
+            HStack {
+                Label(lang.t("English", "英语学习", "英語学習", "영어 학습"), systemImage: "character.book.closed")
+                    .font(.headline)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack(spacing: 20) {
                 metric(title: lang.t("Today", "今日", "今日", "오늘"), value: "\(summary.learnedCount)/\(summary.dailyTarget)")
                 metric(title: lang.t("Mastered", "已掌握", "習得済み", "숙달"), value: "\(summary.masteredCount)")

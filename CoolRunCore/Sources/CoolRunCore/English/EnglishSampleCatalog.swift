@@ -35,6 +35,93 @@ public enum EnglishSampleCatalog {
         word("accomplish", "完成；实现", "əˈkʌmplɪʃ", "v.", "We accomplished the task on time.", "我们按时完成了任务。")
     ]
 
+    /// 优先从主 App 或 CoolRunCore 资源中加载完整分级词库，缺失时回退到内置 30 个示例词。
+    public static let catalogItems: [EnglishLearningItem] = loadBundledCatalog()
+
+    public static func items(for stage: EnglishStage?) -> [EnglishLearningItem] {
+        guard let stage else { return catalogItems }
+        let filtered = catalogItems.filter { $0.stage == stage }
+        return filtered.isEmpty ? catalogItems : filtered
+    }
+
+    public static var availableStages: [EnglishStage] {
+        let present = Set(catalogItems.map(\.stage))
+        return EnglishStage.allCases.filter { present.contains($0) }
+    }
+
+    private struct BundledBook: Decodable {
+        let stage: EnglishStage
+        let items: [BundledWord]
+    }
+
+    private struct BundledWord: Decodable {
+        let word: String
+        let translation: String
+        let pronunciation: String?
+        let part: String?
+        let example: String?
+        let exampleTranslation: String?
+    }
+
+    private static let resourceNames = [
+        "EnglishVocabularyStarterSupplement",
+        "EnglishVocabularySupplement",
+        "EnglishVocabularyLevelSupplement",
+        "EnglishVocabularyBulkSupplement",
+        "EnglishVocabularyDailyExpansion",
+        "EnglishVocabularyCet6Expansion",
+        "EnglishVocabularyIeltsExpansion",
+        "EnglishVocabularyToeflExpansion",
+        "EnglishVocabularyDailyMegaExpansion",
+        "EnglishVocabularySchoolMegaExpansion",
+        "EnglishVocabularyAdvancedMegaExpansion",
+        "EnglishVocabularyExamMegaExpansion",
+        "EnglishVocabularyThousandExpansion",
+    ]
+
+    private static func loadBundledCatalog() -> [EnglishLearningItem] {
+        var result: [EnglishLearningItem] = []
+        var seen: Set<String> = []
+        let decoder = JSONDecoder()
+
+        for bundle in [Bundle.main, Bundle.module] {
+            for name in resourceNames {
+                guard let url = bundle.url(forResource: name, withExtension: "json"),
+                      let data = try? Data(contentsOf: url),
+                      let books = try? decoder.decode([BundledBook].self, from: data) else {
+                    continue
+                }
+                for book in books {
+                    for entry in book.items {
+                        let title = entry.word.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let translation = entry.translation.trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard !title.isEmpty, !translation.isEmpty else { continue }
+                        let key = "\(book.stage.rawValue):\(title.lowercased())"
+                        guard seen.insert(key).inserted else { continue }
+                        let difficulty: EnglishDifficulty = switch book.stage {
+                        case .daily, .primarySchool: .beginner
+                        case .middleSchool, .highSchool: .elementary
+                        case .cet4, .cet6, .ielts, .toefl: .intermediate
+                        }
+                        result.append(EnglishLearningItem(
+                            id: "core-\(book.stage.rawValue)-\(title.lowercased())",
+                            category: .words,
+                            difficulty: difficulty,
+                            stage: book.stage,
+                            title: title,
+                            pronunciation: entry.pronunciation?.trimmingCharacters(in: .whitespacesAndNewlines),
+                            partOfSpeech: entry.part?.trimmingCharacters(in: .whitespacesAndNewlines),
+                            translation: translation,
+                            example: entry.example?.trimmingCharacters(in: .whitespacesAndNewlines),
+                            exampleTranslation: entry.exampleTranslation?.trimmingCharacters(in: .whitespacesAndNewlines)
+                        ))
+                    }
+                }
+            }
+        }
+        return result.isEmpty ? items : result
+    }
+
     private static func word(
         _ title: String,
         _ translation: String,
