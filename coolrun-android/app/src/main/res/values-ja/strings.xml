@@ -106,4 +106,10 @@
     <string name="notes_group_default">デフォルト</string>
     <string name="today_notes">メモ</string>
     <string name="today_clipboard">クリップボード</string>
+    <string name="clipboard_copy">コピー</string>
+    <string name="clipboard_copied">クリップボードにコピーしました</string>
+    <string name="settings_export_failed">バックアップの書き出しに失敗しました</string>
+    <string name="settings_import_confirm_title">ローカルデータを上書きしますか？</string>
+    <string name="settings_import_confirm_message">バックアップを読み込むと、現在のメモ・クリップボード履歴・カレンダーが置き換わります。</string>
+    <string name="settings_save_failed">API キーの安全な保存に失敗しました</string>
 </resources>

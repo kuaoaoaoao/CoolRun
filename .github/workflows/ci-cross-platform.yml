@@ -102,5 +102,8 @@ jobs:
       - name: Core unit + contract tests
         run: ./gradlew :core:test --console=plain
 
+      - name: Android Lint
+        run: ./gradlew :app:lintDebug --console=plain
+
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug --console=plain

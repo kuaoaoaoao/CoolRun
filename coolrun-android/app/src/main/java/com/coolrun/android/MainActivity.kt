@@ -6,14 +6,20 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.runtime.Composable
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
 
 class MainActivity : ComponentActivity() {
     private lateinit var appState: CoolRunAppState
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        appState = CoolRunAppState(applicationContext)
+        enableEdgeToEdge()
+        val viewModel = ViewModelProvider(
+            this,
+            ViewModelProvider.AndroidViewModelFactory.getInstance(application),
+        )[CoolRunViewModel::class.java]
+        appState = viewModel.state
         handleShareIntent(intent)
         setContent {
             CoolRunTheme {

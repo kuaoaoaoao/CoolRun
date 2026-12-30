@@ -29,7 +29,16 @@ object ClipboardLimits {
     fun clampedText(text: String, marker: String = "…"): String {
         val bytes = text.toByteArray(Charsets.UTF_8)
         if (bytes.size <= TEXT_BYTE_LIMIT) return text
-        return String(bytes, 0, TEXT_BYTE_LIMIT, Charsets.UTF_8) + marker
+        return truncateUtf8Bytes(bytes, TEXT_BYTE_LIMIT) + marker
+    }
+
+    internal fun truncateUtf8Bytes(bytes: ByteArray, maxBytes: Int): String {
+        if (bytes.size <= maxBytes) return String(bytes, Charsets.UTF_8)
+        var end = maxBytes
+        while (end > 0 && (bytes[end].toInt() and 0xC0) == 0x80) {
+            end--
+        }
+        return String(bytes, 0, end, Charsets.UTF_8)
     }
 }
 
@@ -39,7 +48,7 @@ object ClipClassifier {
     fun sample(text: String): String {
         val bytes = text.toByteArray(Charsets.UTF_8)
         if (bytes.size <= SAMPLE_BYTE_LIMIT) return text
-        return String(bytes, 0, SAMPLE_BYTE_LIMIT, Charsets.UTF_8)
+        return ClipboardLimits.truncateUtf8Bytes(bytes, SAMPLE_BYTE_LIMIT)
     }
 
     fun kindOf(text: String): ClipKind {
@@ -107,7 +116,6 @@ object ClipClassifier {
     private fun isCommand(lowered: String): Boolean {
         val line = firstLine(lowered)
         if (line.isEmpty()) return false
-        if (line.startsWith("$")) return true
         return commandPrefixes.any { line.startsWith(it) }
     }
 

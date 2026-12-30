@@ -106,4 +106,10 @@
     <string name="notes_group_default">默认</string>
     <string name="today_notes">备忘录</string>
     <string name="today_clipboard">剪切板</string>
+    <string name="clipboard_copy">复制</string>
+    <string name="clipboard_copied">已复制到剪贴板</string>
+    <string name="settings_export_failed">备份导出失败</string>
+    <string name="settings_import_confirm_title">覆盖本地数据？</string>
+    <string name="settings_import_confirm_message">导入备份将替换当前的备忘录、剪切板历史和日历记录。</string>
+    <string name="settings_save_failed">API Key 加密保存失败</string>
 </resources>

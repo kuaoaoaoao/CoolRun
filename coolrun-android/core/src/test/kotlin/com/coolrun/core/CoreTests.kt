@@ -230,4 +230,101 @@ class CoreTests {
         assertTrue(EnglishSampleCatalog.items.any { it.word == "apple" })
         assertTrue(EnglishSampleCatalog.items.all { it.id.startsWith("android-sample-") })
     }
+
+    @Test
+    fun clampsUtf8WithoutCorruptingMultibyteChars() {
+        val chinese = "中".repeat(ClipboardLimits.TEXT_BYTE_LIMIT / 3 + 10)
+        val clamped = ClipboardLimits.clampedText(chinese)
+        assertTrue(clamped.endsWith("…"))
+        assertFalse(clamped.contains('\uFFFD'))
+        val body = clamped.removeSuffix("…")
+        assertTrue(body.toByteArray(Charsets.UTF_8).size <= ClipboardLimits.TEXT_BYTE_LIMIT)
+        assertTrue(body.all { it == '中' })
+
+        val emoji = "🚀".repeat(ClipboardLimits.TEXT_BYTE_LIMIT / 4 + 10)
+        val clampedEmoji = ClipboardLimits.clampedText(emoji)
+        assertFalse(clampedEmoji.contains('\uFFFD'))
+        assertTrue(clampedEmoji.removeSuffix("…").toByteArray(Charsets.UTF_8).size <= ClipboardLimits.TEXT_BYTE_LIMIT)
+    }
+
+    @Test
+    fun classifiesCurrencyAsNumberNotCommand() {
+        assertEquals(ClipKind.NUMBER, ClipClassifier.kindOf("$99.99"))
+        assertEquals(ClipKind.NUMBER, ClipClassifier.kindOf("$1,234.56"))
+        assertEquals(ClipKind.COMMAND, ClipClassifier.kindOf("$ ls -la"))
+    }
+
+    @Test
+    fun lastSmaHandlesInvalidPeriod() {
+        val prices = listOf(100.0, 101.0, 102.0)
+        assertEquals(null, TechnicalIndicators.lastSma(prices, 0))
+        assertEquals(null, TechnicalIndicators.lastSma(prices, -5))
+    }
+
+    @Test
+    fun clipboardRepositoryBlocksPathTraversalAndCleansOrphanImages() {
+        val tempRoot = java.nio.file.Files.createTempDirectory("coolrun-core-test").toFile()
+        try {
+            val imagesDir = File(tempRoot, "clipboard_images").apply { mkdirs() }
+            val secretFile = File(tempRoot, "notes.json").apply { writeText("keep-me") }
+            val img1 = File(imagesDir, "img1.png").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+            val img2 = File(imagesDir, "img2.png").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+
+            val repo = com.coolrun.core.data.ClipboardRepository(
+                com.coolrun.core.data.jsonFileStore(File(tempRoot, "clipboard_history.json")),
+                imagesDir,
+            )
+            repo.entryLimit = 1
+            repo.addImage("img1.png", 10, 10, Instant.parse("2026-12-30T00:00:00Z"))
+            assertTrue(img1.exists())
+
+            // Adding a newer image evicts img1 and must clean up img1.png from disk.
+            repo.addImage("img2.png", 20, 20, Instant.parse("2026-12-30T00:01:00Z"))
+            assertFalse(img1.exists())
+            assertTrue(img2.exists())
+
+            // Importing malicious path traversal imageFileName must be sanitized and must NOT delete ../notes.json.
+            val malicious = ClipboardArchive(
+                version = 1,
+                entries = listOf(
+                    ClipboardEntry(
+                        id = "bad",
+                        text = "Image 1×1",
+                        copiedAt = "2026-12-30T00:02:00Z",
+                        imageFileName = "../notes.json",
+                        imageWidth = 1,
+                        imageHeight = 1,
+                    ),
+                ),
+            )
+            repo.replaceAll(malicious)
+            assertEquals(null, repo.entries.first().imageFileName)
+            assertFalse(img2.exists())
+            repo.delete("bad")
+            assertTrue(secretFile.exists())
+            assertEquals("keep-me", secretFile.readText())
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun calendarRepositoryClampsSchemaBounds() {
+        val tempRoot = java.nio.file.Files.createTempDirectory("coolrun-cal-test").toFile()
+        try {
+            val repo = com.coolrun.core.data.CalendarRepository(
+                com.coolrun.core.data.jsonFileStore(File(tempRoot, "calendar.json")),
+            )
+            val cd = repo.addCountdown(name = "Test", month = 15, day = 99, targetYear = 9999)
+            assertEquals(12, cd.month)
+            assertEquals(31, cd.day)
+            assertEquals(2200, cd.targetYear)
+
+            val bd = repo.addBirthday(name = "Bday", lunarMonth = 0, lunarDay = 40)
+            assertEquals(1, bd.lunarMonth)
+            assertEquals(30, bd.lunarDay)
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
 }

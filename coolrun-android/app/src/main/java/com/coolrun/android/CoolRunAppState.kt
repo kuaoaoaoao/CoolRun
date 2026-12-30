@@ -1,14 +1,15 @@
 package com.coolrun.android
 
+import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Star
@@ -16,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.coolrun.core.CoolRunJson
 import com.coolrun.core.backup.PortableBackupCodec
 import com.coolrun.core.data.CalendarRepository
@@ -23,14 +26,14 @@ import com.coolrun.core.data.ClipboardRepository
 import com.coolrun.core.data.EnglishRepository
 import com.coolrun.core.data.NotesRepository
 import com.coolrun.core.data.jsonFileStore
-import com.coolrun.core.model.Birthday
-import com.coolrun.core.model.Countdown
+import com.coolrun.core.domain.ClipboardLimits
 import com.coolrun.core.model.EnglishProgressArchive
-import com.coolrun.core.model.Note
 import com.coolrun.core.network.GoldPriceClient
 import com.coolrun.core.network.GoldPriceQuote
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.jsonObject
@@ -51,15 +54,22 @@ enum class AppTab(
     SETTINGS(R.string.tab_settings, Icons.Filled.Settings),
 }
 
-class CoolRunAppState(private val context: Context) {
+class CoolRunViewModel(application: Application) : AndroidViewModel(application) {
+    val state: CoolRunAppState = CoolRunAppState(application.applicationContext, viewModelScope)
+}
+
+class CoolRunAppState(
+    private val context: Context,
+    val scope: CoroutineScope,
+) {
     private val rootDir = File(context.filesDir, "CoolRun").apply { mkdirs() }
-    private val imagesDir = File(rootDir, "clipboard_images").apply { mkdirs() }
+    val clipboardImagesDir = File(rootDir, "clipboard_images").apply { mkdirs() }
 
     val settings = SettingsStore(context)
     val notesRepo = NotesRepository(jsonFileStore(File(rootDir, "notes.json")))
     val clipboardRepo = ClipboardRepository(
         jsonFileStore(File(rootDir, "clipboard_history.json")),
-        imagesDir,
+        clipboardImagesDir,
     )
     val calendarRepo = CalendarRepository(jsonFileStore(File(rootDir, "calendar.json")))
     val englishRepo = EnglishRepository(jsonFileStore(File(rootDir, "english_progress.json")))
@@ -100,6 +110,7 @@ class CoolRunAppState(private val context: Context) {
         private set
     var goldError by mutableStateOf<String?>(null)
         private set
+    private var goldAutoFetched = false
 
     var aiMessages by mutableStateOf<List<AiChatMessage>>(emptyList())
         private set
@@ -107,6 +118,7 @@ class CoolRunAppState(private val context: Context) {
         private set
     var aiError by mutableStateOf<String?>(null)
         private set
+    private var aiJob: Job? = null
 
     init {
         clipboardRepo.entryLimit = settings.clipboardLimit
@@ -142,10 +154,19 @@ class CoolRunAppState(private val context: Context) {
     }
 
     fun captureSharedImage(uri: Uri) {
-        val image = ClipboardPlatform.saveSharedImage(context, uri, imagesDir) ?: return
-        clipboardRepo.addImage(image.fileName, image.width, image.height)
-        clipboardEntries = clipboardRepo.entries
         selectedTab = AppTab.CLIPBOARD
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val image = ClipboardPlatform.saveSharedImage(context, uri, clipboardImagesDir) ?: return@runCatching false
+                    clipboardRepo.addImage(image.fileName, image.width, image.height)
+                    true
+                }.getOrDefault(false)
+            }
+            if (saved) {
+                clipboardEntries = clipboardRepo.entries
+            }
+        }
     }
 
     fun readClipboard(): Boolean {
@@ -165,7 +186,7 @@ class CoolRunAppState(private val context: Context) {
     }
 
     fun updateClipboardLimit(value: Int) {
-        val safe = com.coolrun.core.domain.ClipboardLimits.sanitizedLimit(value)
+        val safe = ClipboardLimits.sanitizedLimit(value)
         settings.clipboardLimit = safe
         clipboardLimit = safe
         clipboardRepo.entryLimit = safe
@@ -174,7 +195,7 @@ class CoolRunAppState(private val context: Context) {
     }
 
     fun updateClipboardRetentionDays(value: Int) {
-        val safe = com.coolrun.core.domain.ClipboardLimits.sanitizedRetentionDays(value)
+        val safe = ClipboardLimits.sanitizedRetentionDays(value)
         settings.clipboardRetentionDays = safe
         clipboardRetentionDays = safe
         clipboardRepo.retentionDays = safe
@@ -184,7 +205,10 @@ class CoolRunAppState(private val context: Context) {
 
     fun addNote(title: String, body: String) {
         if (title.isBlank() && body.isBlank()) return
-        notesRepo.addNote(title = title.ifBlank { body.lineSequence().firstOrNull().orEmpty().take(40) }, body = body)
+        notesRepo.addNote(
+            title = title.ifBlank { body.lineSequence().firstOrNull().orEmpty().take(40) },
+            body = body,
+        )
         notes = notesRepo.notes
     }
 
@@ -205,7 +229,7 @@ class CoolRunAppState(private val context: Context) {
             month = month.coerceIn(1, 12),
             day = day.coerceIn(1, 31),
             repeatsAnnually = targetYear == null,
-            targetYear = targetYear,
+            targetYear = targetYear?.coerceIn(1900, 2200),
         )
         countdowns = calendarRepo.countdowns
     }
@@ -236,7 +260,11 @@ class CoolRunAppState(private val context: Context) {
         englishFavoriteIds = englishRepo.snapshot.favoriteWordIds.toSet()
     }
 
-    fun refreshGold(scope: CoroutineScope) {
+    fun refreshGold(auto: Boolean = false) {
+        if (auto) {
+            if (goldAutoFetched || goldQuote != null) return
+            goldAutoFetched = true
+        }
         if (goldLoading) return
         goldLoading = true
         goldError = null
@@ -254,44 +282,56 @@ class CoolRunAppState(private val context: Context) {
         }
     }
 
-    fun updateAiConfig(baseUrl: String, model: String, apiKey: String) {
+    fun updateAiConfig(baseUrl: String, model: String, apiKey: String): Boolean {
         settings.aiBaseUrl = baseUrl
         settings.aiModel = model
-        settings.aiApiKey = apiKey
+        val keySaved = settings.saveAiApiKey(apiKey)
         aiBaseUrl = settings.aiBaseUrl
         aiModel = settings.aiModel
         aiApiKey = settings.aiApiKey
+        return keySaved
     }
 
-    fun sendAiMessage(text: String, scope: CoroutineScope) {
+    fun sendAiMessage(text: String, onFailedRestore: ((String) -> Unit)? = null) {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || aiLoading) return
-        val history = aiMessages + AiChatMessage("user", trimmed)
+        val previousMessages = aiMessages
+        val history = previousMessages + AiChatMessage("user", trimmed)
+        val requestMessages = history.takeLast(MAX_AI_CONTEXT_MESSAGES)
         aiMessages = history
         aiLoading = true
         aiError = null
         val baseUrl = aiBaseUrl
         val model = aiModel
         val apiKey = aiApiKey
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching { AiService().complete(baseUrl, model, apiKey, history) }
+        aiJob = scope.launch {
+            try {
+                val reply = withContext(Dispatchers.IO) {
+                    AiService().complete(baseUrl, model, apiKey, requestMessages)
+                }
+                aiMessages = aiMessages + AiChatMessage("assistant", reply)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                aiMessages = previousMessages
+                aiError = t.message ?: "AI request failed"
+                onFailedRestore?.invoke(trimmed)
+            } finally {
+                aiLoading = false
+                aiJob = null
             }
-            result.onSuccess {
-                aiMessages = aiMessages + AiChatMessage("assistant", it)
-            }.onFailure {
-                aiError = it.message ?: "AI request failed"
-            }
-            aiLoading = false
         }
     }
 
     fun clearAi() {
+        aiJob?.cancel()
+        aiJob = null
+        aiLoading = false
         aiMessages = emptyList()
         aiError = null
     }
 
-    fun exportBackup(): String {
+    suspend fun exportBackup(): String = withContext(Dispatchers.IO) {
         val englishJson = CoolRunJson.encodeToJsonElement(
             EnglishProgressArchive.serializer(),
             englishRepo.snapshot,
@@ -304,24 +344,36 @@ class CoolRunAppState(private val context: Context) {
             exportedAt = Instant.now().toString(),
             english = englishJson,
         )
-        return PortableBackupCodec.encode(backup)
+        PortableBackupCodec.encode(backup)
     }
 
-    fun importBackup(json: String): Result<Unit> = runCatching {
-        val backup = PortableBackupCodec.decode(json)
-        notesRepo.replaceAll(backup.notes)
-        clipboardRepo.replaceAll(backup.clipboard)
-        calendarRepo.replaceAll(backup.calendar)
-        backup.english?.let { element ->
-            // 其他端的 english 字段结构可能不同，解析失败时保留本地进度，不影响笔记/剪切板/日历导入。
+    suspend fun importBackup(json: String): Result<Unit> {
+        val result = withContext(Dispatchers.IO) {
             runCatching {
-                CoolRunJson.decodeFromJsonElement(EnglishProgressArchive.serializer(), element)
-            }.onSuccess { englishRepo.replaceAll(it) }
+                val backup = PortableBackupCodec.decode(json)
+                notesRepo.replaceAll(backup.notes)
+                clipboardRepo.replaceAll(backup.clipboard)
+                clipboardRepo.entryLimit = clipboardLimit
+                clipboardRepo.retentionDays = clipboardRetentionDays
+                clipboardRepo.trim()
+                clipboardRepo.pruneExpired()
+                calendarRepo.replaceAll(backup.calendar)
+                backup.english?.let { element ->
+                    // 其他端的 english 字段结构可能不同，解析失败时保留本地进度，不影响笔记/剪切板/日历导入。
+                    runCatching {
+                        CoolRunJson.decodeFromJsonElement(EnglishProgressArchive.serializer(), element)
+                    }.onSuccess { englishRepo.replaceAll(it) }
+                }
+            }
         }
-        refreshAll()
+        if (result.isSuccess) {
+            refreshAll()
+        }
+        return result
     }
 
     companion object {
         const val APP_VERSION = "4.3.0"
+        private const val MAX_AI_CONTEXT_MESSAGES = 20
     }
 }

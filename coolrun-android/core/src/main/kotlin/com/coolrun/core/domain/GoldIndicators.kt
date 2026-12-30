@@ -38,7 +38,7 @@ object TechnicalIndicators {
     }
 
     fun lastSma(prices: List<Double>, period: Int): Double? {
-        if (prices.size < period) return null
+        if (period <= 0 || prices.size < period) return null
         return prices.takeLast(period).sum() / period
     }
 

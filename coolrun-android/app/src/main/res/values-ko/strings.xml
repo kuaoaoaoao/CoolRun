@@ -106,4 +106,10 @@
     <string name="notes_group_default">기본</string>
     <string name="today_notes">메모</string>
     <string name="today_clipboard">클립보드</string>
+    <string name="clipboard_copy">복사</string>
+    <string name="clipboard_copied">클립보드에 복사했습니다</string>
+    <string name="settings_export_failed">백업을 내보내지 못했습니다</string>
+    <string name="settings_import_confirm_title">로컬 데이터를 덮어쓸까요?</string>
+    <string name="settings_import_confirm_message">백업을 가져오면 현재 메모, 클립보드 기록, 캘린더 항목이 대체됩니다.</string>
+    <string name="settings_save_failed">API 키를 안전하게 저장하지 못했습니다</string>
 </resources>
