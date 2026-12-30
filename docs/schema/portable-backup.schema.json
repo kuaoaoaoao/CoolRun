@@ -12,7 +12,7 @@
     "appVersion": { "type": "string" },
     "sourcePlatform": {
       "type": "string",
-      "enum": ["macos", "ios", "watchos", "windows", "linux"]
+      "enum": ["macos", "ios", "watchos", "windows", "linux", "android"]
     },
     "notes": { "$ref": "notes.schema.json" },
     "clipboard": {

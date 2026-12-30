@@ -31,6 +31,7 @@
 | watchOS | SwiftUI + WatchConnectivity + WidgetKit | 表盘 App + 复杂功能 | 与 iPhone 配对同步 |
 | Windows | Avalonia 11 + .NET 10 | 系统托盘面板 | 延续 `coolrun-avalonia` |
 | Linux | Avalonia 11 + .NET 10 | 托盘面板 + AppImage/deb | 复用同一套 C# 代码 |
+| Android | Kotlin + Jetpack Compose | 独立 App + 分享入口 | 独立 Gradle 工程 `coolrun-android/`，见 `docs/android-plan.md` |
 | visionOS | SwiftUI（预留） | 可选 | 工程配置已有 xros 平台字段，暂不纳入首期 |
 
 ## 2. 现状盘点
