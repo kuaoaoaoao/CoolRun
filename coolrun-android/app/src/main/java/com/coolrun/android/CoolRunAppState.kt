@@ -358,10 +358,11 @@ class CoolRunAppState(
                 clipboardRepo.trim()
                 clipboardRepo.pruneExpired()
                 calendarRepo.replaceAll(backup.calendar)
-                backup.english?.let { element ->
+                val englishElement = backup.english
+                if (englishElement != null) {
                     // 其他端的 english 字段结构可能不同，解析失败时保留本地进度，不影响笔记/剪切板/日历导入。
                     runCatching {
-                        CoolRunJson.decodeFromJsonElement(EnglishProgressArchive.serializer(), element)
+                        CoolRunJson.decodeFromJsonElement(EnglishProgressArchive.serializer(), englishElement)
                     }.onSuccess { englishRepo.replaceAll(it) }
                 }
             }
