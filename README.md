@@ -337,7 +337,7 @@ xcodebuild -project CoolRun.xcodeproj -scheme CoolRun-iOS \
 iPhone 真机包用同一个工程的 `CoolRun-iOS` scheme 打，脚本封装了归档 + 导出：
 
 ```bash
-./scripts/package-ios.sh              # 个人免费团队：归档 → 导出 development IPA → 装到已连接的 iPhone 并启动
+./scripts/package-ios.sh              # 个人免费团队：归档 → 直接装到已连接的 iPhone（及配对的手表）并启动
 ./scripts/package-ios.sh --no-install # 只导出 IPA（生成在仓库根目录 CoolRun-iOS.ipa）
 ```
 
@@ -368,6 +368,18 @@ iPhone 真机包用同一个工程的 `CoolRun-iOS` scheme 打，脚本封装了
 
 和 iPhone 版一样，脚本用免费个人团队签名时会临时去掉 App Groups：手表 App 本体和 WatchConnectivity 同步正常，但**表盘小组件拿不到共享数据**；描述文件 7 天过期，过期后重跑脚本即可。
 
+### 装到 Android 手机
+
+在开启「USB 调试」并连接手机后（需要 JDK 17/21 与 Android SDK 35）：
+
+```bash
+./coolrun-android/gradlew -p coolrun-android :app:assembleDebug
+adb install -r coolrun-android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.coolrun.android/.MainActivity
+```
+
+详见 [coolrun-android/README.md](coolrun-android/README.md) 与 [docs/android-plan.md](docs/android-plan.md)。
+
 ## 金价数据说明
 
 当前行情与市场背景来自多个公开接口：
@@ -387,35 +399,25 @@ home.treasury.gov
 
 ```text
 CoolRun
-├── CoolRun.xcodeproj
-├── CoolRun
-│   ├── CoolRunApp.swift
-│   ├── MacAppDelegate.swift
-│   ├── ContentView.swift
-│   ├── MenuBarMonitorView.swift
-│   ├── AppSettings.swift
-│   ├── SettingsView.swift
-│   ├── GoldPriceService.swift
-│   ├── GoldPriceStore.swift
-│   ├── GoldAnalysisView.swift
-│   ├── GoldAnalysisEngine.swift
-│   ├── GoldAdvancedStrategy.swift
-│   ├── GoldPositionAdvisor.swift
-│   ├── GoldTradeStore.swift
-│   ├── CalendarView.swift
-│   ├── CountdownModel.swift
-│   ├── EnglishLearningManager.swift
-│   ├── SystemMonitorViewModel.swift
-│   ├── SystemSampler.swift
-│   ├── SystemMetrics.swift
-│   ├── AppVersion.swift
-│   ├── CoolRun.entitlements
-│   └── Assets.xcassets
-├── docs
-│   └── index.html
+├── CoolRun.xcodeproj           # macOS / iOS / watchOS / Widget / Share 多 target 工程
+├── CoolRun                     # macOS 菜单栏主应用（App / Core / Settings / Modules）
+├── CoolRunTests                # macOS 单元测试
+├── CoolRunCore                 # macOS / iOS / watchOS 共享 Swift Package
+├── CoolRun-iOS                 # iOS / iPadOS 主应用（含 Assets.xcassets 与 Info.plist）
+├── CoolRun-iOSWidget           # iOS WidgetKit 小组件
+├── CoolRun-iOSShare            # iOS 分享扩展
+├── CoolRun-watchOS             # watchOS 应用（已嵌入 CoolRun-iOS）
+├── CoolRun-watchOSWidget       # watchOS 表盘复杂功能
+├── coolrun-avalonia            # Windows / Linux 桌面端（Avalonia 11 + .NET 10）
+├── coolrun-android             # Android 端（Kotlin + Jetpack Compose）
+├── docs                        # 文档、官网、schema 与发布说明
+├── tests/fixtures              # 跨端共享契约夹具
 ├── scripts
-│   └── create-dmg.sh
-├── CoolRunTests
+│   ├── create-dmg.sh           # macOS DMG 打包
+│   ├── package-ios.sh          # iOS + watchOS 打包与真机安装
+│   ├── package-watchos.sh      # watchOS 独立构建与安装（备用）
+│   ├── verify.sh               # macOS 编译、测试与静态检查
+│   └── verify_i18n.sh          # 四语言文案残留扫描
 ├── CONTRIBUTING.md
 ├── PRIVACY.md
 ├── SECURITY.md
@@ -423,26 +425,7 @@ CoolRun
 └── LICENSE
 ```
 
-主要文件说明：
-
-- `MacAppDelegate.swift`：菜单栏图标、金币动画、悬浮窗、固定逻辑、右键菜单和金价刷新。
-- `ContentView.swift`：主面板视图模式、模块导航栏、系统监控面板和公共 UI 组件。
-- `MenuBarMonitorView.swift`：菜单栏悬浮面板。
-- `AppSettings.swift`：应用设置与多语言文案，包含面板模块显隐的持久化逻辑。
-- `DiagnosticsView.swift`、`DiagnosticsViewModel.swift`：Mac 诊断界面与状态协调。
-- `SleepDiagnostics.swift`、`NetworkDiagnostics.swift`：睡眠耗电和分层网络诊断。
-- `StorageDiagnostics.swift`、`AppResidueService.swift`：System Data 只读分析与应用残留安全清理。
-- `GoldAnalysisView.swift`：金价分析 UI。
-- `GoldAnalysisEngine.swift`：基础统计、技术指标快照和交易信号。
-- `GoldAdvancedStrategy.swift`：高级量化策略分析。
-- `GoldPositionAdvisor.swift`：个人持仓盈亏和建议。
-- `CalendarView.swift`：日历、农历、节假日和生日入口。
-- `NotesStore.swift`、`NotesView.swift`：本地分组备忘录数据与界面。
-- `ClipboardHistoryStore.swift`、`ClipboardHistoryView.swift`：本地纯文本剪切板历史与管理界面。
-- `CountdownModel.swift`：公历/农历倒数日和日期匹配。
-- `EnglishLearningManager.swift`：英语内容队列、学习进度和语音流程。
-- `SettingsView.swift`：设置页面。
-- `scripts/create-dmg.sh`：DMG 打包脚本。
+macOS 目录与模块拆分说明见 [CLAUDE.md](CLAUDE.md)。
 
 ## 隐私说明
 
@@ -450,6 +433,7 @@ CoolRun
 
 ## 版本与开发路线
 
+- [v4.3.0 更新说明](docs/release-v4.3.0.md)
 - [当前版本更新总结](docs/release-summary.md)
 - [v4.2.0 面板模块自定义显隐](docs/release-v4.2.0.md)
 - [Mac 诊断与后续路线](docs/mac-diagnostics-roadmap.md)

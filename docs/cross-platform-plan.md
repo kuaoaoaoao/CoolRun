@@ -3,7 +3,7 @@
 > 文档状态：方案稿 v1 · 2026-12-16
 > 范围：在现有 macOS 版基础上，增加 Windows、Linux、iOS / iPadOS、watchOS 四端。
 > 技术路线：Apple 三端继续使用 SwiftUI；Windows / Linux 继续基于仓库现有的 Avalonia（C#）方案补齐。
-> 当前进度（2026-12-17）：已建立 `CoolRunCore` Swift Package，迁入金价技术指标、农历转换、生日/倒数日模型、剪切板模型/分类/保留规则、备忘录存储、金价/交易记录模型、AI Provider 类型、四语言本地化字典、英语学习模型/进度存储、一周预测/预测学习/备份归档模型与数据路径、AI 请求层（统一消息 / 工具描述 / 四种协议 wire）、金价分析模型/技术快照/信号引擎与周预测引擎/回测、网络重试与金价行情客户端；macOS App 已接入并通过测试；已落地 `docs/schema/` 与 `tests/fixtures/` 首版契约和夹具；已新增 `CoolRun-iOS` target（Today / 金价 / 日历 / 英语 / 备忘录 / 剪切板手动保存 / AI 助手 / 设置与备份 / App Intents / WidgetKit / 分享扩展）与 `CoolRun-watchOS` target（Today / 金价 / 日历 / 英语 / 备忘录速记 + WatchConnectivity 同步 + WidgetKit 表盘复杂功能），iOS / watchOS 模拟器构建通过；Avalonia 补齐 Calendar / English / Agent / Diagnostics、四语言设置项、剪贴板图片/文件记录与媒体保留策略、Linux 自启与构建脚本、共享夹具测试 `--contract-test`；新增跨平台 CI（macOS / iOS / watchOS / Windows / Linux）。
+> 当前进度（2026-12-31）：已建立 `CoolRunCore` Swift Package，迁入金价技术指标、农历转换、生日/倒数日模型、剪切板模型/分类/保留规则、备忘录存储、金价/交易记录模型、AI Provider 类型、四语言本地化字典、英语学习模型/进度存储、一周预测/预测学习/备份归档模型与数据路径、AI 请求层（统一消息 / 工具描述 / 四种协议 wire）、金价分析模型/技术快照/信号引擎与周预测引擎/回测、网络重试与金价行情客户端；macOS App 已接入并通过测试；已落地 `docs/schema/` 与 `tests/fixtures/` 首版契约和夹具；`CoolRun-iOS` 与 `CoolRun-watchOS` 已完成 `Embed Watch Content` 集成、补齐全铺 RGB 图标与 `Info.plist` 元数据、修复 watchOS 垂直分页 `NavigationStack` 启动闪退并完成真机安装验证；`coolrun-android` 已修复备份导入返回类型编译报错并在真机安装启动验证；Avalonia 补齐 Calendar / English / Agent / Diagnostics、四语言设置项、剪贴板图片/文件记录与媒体保留策略、Linux 自启与构建脚本、共享夹具测试 `--contract-test`；已配置跨平台 CI（macOS / iOS / watchOS / Windows / Linux / Android）。
 
 ## 1. 目标与原则
 
